@@ -37,82 +37,83 @@ const exercises = [
   {
     id: "skater",
     name: "Skridskohopp",
-    icon: "↔",
     points: 25,
     category: "Sidled",
     reps: "3 x 8 per sida",
-    description: "Långa sidledshopp med mjuk landning och stabil bål.",
+    description: "Hoppa kraftfullt i sidled från ena benet till det andra. Landa mjukt, håll knäet stabilt och hitta balansen innan nästa hopp.",
     bonusTags: ["defense", "jump"]
   },
   {
     id: "line-jumps",
     name: "Linjehopp",
-    icon: "▦",
     points: 20,
     category: "Fotarbete",
     reps: "3 x 20 sek",
-    description: "Snabba hopp över linjen med kort markkontakt.",
+    description: "Ställ dig vid en linje och hoppa snabbt över den fram och tillbaka. Jobba med lätta fötter och så kort markkontakt som möjligt.",
     bonusTags: ["jump"]
   },
   {
     id: "vertical-jumps",
     name: "Upphopp",
-    icon: "↑",
     points: 25,
     category: "Spänst",
     reps: "3 x 6",
-    description: "Explosivt upp, kontrollerat ner, knän över tår.",
+    description: "Böj knäna, skjut ifrån explosivt rakt upp och landa kontrollerat. Håll knäna över tårna och spänn bålen.",
     bonusTags: ["jump"]
   },
   {
     id: "defense-steps",
     name: "Försvarssteg",
-    icon: "▣",
     points: 20,
     category: "Handboll",
     reps: "4 x 20 sek",
-    description: "Låg position, snabba fötter och blicken framåt.",
+    description: "Stå lågt som i försvar och förflytta dig snabbt i sidled utan att korsa fötterna. Håll armarna aktiva och blicken framåt.",
     bonusTags: ["defense"]
   },
   {
     id: "explosive-starts",
     name: "Explosiva starter",
-    icon: "»",
     points: 20,
     category: "Snabbhet",
     reps: "6 x 10 m",
-    description: "Full fart från första steget och vila ordentligt mellan.",
+    description: "Starta från stillastående och accelerera maximalt de första stegen. Vila ordentligt mellan loppen så varje start blir snabb.",
     bonusTags: ["speed"]
   },
   {
     id: "single-leg-jumps",
     name: "Enbenshopp",
-    icon: "1",
     points: 30,
     category: "Balans",
     reps: "3 x 5 per ben",
-    description: "Hoppa kontrollerat och frys landningen i två sekunder.",
+    description: "Hoppa framåt på ett ben och frys landningen i två sekunder. Byt ben mellan seten och fokusera på stabil fot, knä och höft.",
     bonusTags: ["jump"]
   },
   {
     id: "pushups",
     name: "Armhävningar",
-    icon: "A",
     points: 25,
     category: "Styrka",
-    reps: "3 x 8",
-    description: "Rak kropp, stark bål och kontrollerad press hela vägen.",
+    reps: "Minst 20 totalt",
+    description: "Gör armhävningar med rak kropp och stark bål. Gå ner kontrollerat, pressa upp kraftfullt och dela upp i set vid behov.",
     bonusTags: ["strength"]
   },
   {
     id: "situps",
     name: "Situps",
-    icon: "S",
     points: 20,
     category: "Bål",
-    reps: "3 x 12",
-    description: "Explosivt upp, lugnt ner och fötterna stadigt i marken.",
+    reps: "Minst 30 totalt",
+    description: "Ligg på rygg med böjda knän. Rulla upp med magen, nudda knän eller lår och gå långsamt tillbaka ner.",
     bonusTags: ["strength"]
+  },
+  {
+    id: "running",
+    name: "Löpning",
+    points: 30,
+    category: "Kondition",
+    reps: "Minst 15 minuter",
+    description: "Spring i ett jämnt tempo där du kan hålla igång hela tiden. Välj gärna intervaller, lugn jogg eller en backig runda.",
+    bonusTags: ["speed"]
   }
 ];
 
@@ -241,8 +242,9 @@ function renderDailyMission() {
     "Välj minst tre övningar och jaga bonusen Bra pass.",
     "Kombinera Skridskohopp och Försvarssteg för att bli Försvarsgeneral.",
     "Satsa på hoppstyrka: två hoppövningar låter dig låsa upp Jump Master.",
-    "Kör alla åtta övningar för Full pott och ett rejält kliv på topplistan.",
+    "Kör alla nio övningar för Full pott och ett rejält kliv på topplistan.",
     "Avsluta med armhävningar och situps för en starkare handbollskropp.",
+    "Ta en löprunda på minst 15 minuter och bygg sommarkondition.",
     "Kort och smart slår långt och aldrig: välj en övning och håll rutinen."
   ];
   const seed = new Date().toISOString().slice(0, 10).split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
@@ -260,8 +262,8 @@ function renderExercises() {
     button.dataset.exerciseId = exercise.id;
     button.setAttribute("aria-pressed", "false");
     button.innerHTML = `
-      <div class="exercise-card__visual">
-        ${renderExerciseArt(exercise.id)}
+      <div class="exercise-card__header">
+        <span class="tag">${exercise.category}</span>
         <span class="exercise-card__points">${exercise.points} p</span>
       </div>
       <div class="exercise-card__body">
@@ -269,8 +271,7 @@ function renderExercises() {
         <p>${exercise.description}</p>
       </div>
       <div class="exercise-card__meta">
-        <span class="tag">${exercise.category}</span>
-        <span class="tag">${exercise.reps}</span>
+        <span class="exercise-card__target"><strong>Mål:</strong> ${exercise.reps}</span>
       </div>
     `;
     button.addEventListener("click", () => toggleExercise(exercise.id));
@@ -794,24 +795,6 @@ function getBadgeIcon(badge) {
     return svgIcon('<circle cx="12" cy="12" r="8"></circle><path d="m8.5 12.5 2.2 2.2 4.8-5.4"></path>');
   }
   return svgIcon('<path d="M5 12h14M13 6l6 6-6 6"></path>');
-}
-
-function renderExerciseArt(exerciseId) {
-  const art = {
-    skater: exerciseSvg('<path class="art-line-soft" d="M20 68h120"></path><path class="art-line" d="M42 35 23 52l19 17M118 35l19 17-19 17"></path><circle class="art-red" cx="82" cy="24" r="8"></circle><path class="art-dark" d="M78 33 63 48l18 8 18-18"></path><path class="art-dark" d="M78 55 57 70M88 55l22 15"></path>'),
-    "line-jumps": exerciseSvg('<path class="art-line-soft" d="M80 18v58"></path><path class="art-line" d="M50 34h22M88 58h22"></path><path class="art-red" d="M42 46c10-8 20-8 30 0"></path><path class="art-red" d="M88 46c10 8 20 8 30 0"></path><circle class="art-dark-fill" cx="57" cy="60" r="5"></circle><circle class="art-dark-fill" cx="103" cy="32" r="5"></circle>'),
-    "vertical-jumps": exerciseSvg('<path class="art-line-soft" d="M33 74h94"></path><path class="art-line" d="M80 70V24M68 36l12-12 12 12"></path><circle class="art-red" cx="80" cy="44" r="7"></circle><path class="art-dark" d="M80 52v16M64 58l16-6 16 6M72 72l8-4 8 4"></path>'),
-    "defense-steps": exerciseSvg('<path class="art-line-soft" d="M24 72h112"></path><path class="art-red" d="M80 18 50 30v22c0 18 12 28 30 35 18-7 30-17 30-35V30L80 18Z"></path><path class="art-light" d="M63 50h34M80 35v32"></path><path class="art-dark" d="M45 58h24M91 58h24"></path>'),
-    "explosive-starts": exerciseSvg('<path class="art-line-soft" d="M28 70h104M44 58h60M54 46h42"></path><circle class="art-red" cx="66" cy="28" r="7"></circle><path class="art-dark" d="M70 36 91 45l-16 11M70 36 56 52l20 4M76 56l-9 18M88 48l24 6"></path><path class="art-line" d="M111 28h25M119 38h20"></path>'),
-    "single-leg-jumps": exerciseSvg('<path class="art-line-soft" d="M26 74h108"></path><path class="art-line" d="M80 20v18"></path><circle class="art-red" cx="80" cy="42" r="7"></circle><path class="art-dark" d="M80 50v16M62 54l18-4 18 4M80 66l-16 12M80 66l18 7"></path><path class="art-line" d="M61 24c12-10 26-10 38 0"></path>'),
-    pushups: exerciseSvg('<path class="art-line-soft" d="M26 74h108"></path><circle class="art-red" cx="48" cy="47" r="7"></circle><path class="art-dark" d="M55 50h48l22 14M102 50l-14 24M57 56 44 74"></path><path class="art-line" d="M116 39h19"></path>'),
-    situps: exerciseSvg('<path class="art-red-soft" d="M38 70h84"></path><circle class="art-red" cx="68" cy="38" r="7"></circle><path class="art-dark" d="M72 45c14 8 24 17 30 28M68 45 52 66M94 72h28M52 66l-14 6"></path><path class="art-line" d="M94 30c16 8 24 21 24 39"></path>')
-  };
-  return `<span class="exercise-art exercise-art--${exerciseId}" aria-hidden="true">${art[exerciseId] || exerciseSvg('<path class="art-line" d="M32 60h96M80 24v52"></path>')}</span>`;
-}
-
-function exerciseSvg(content) {
-  return `<svg viewBox="0 0 160 92" focusable="false">${content}</svg>`;
 }
 
 function svgIcon(paths) {
