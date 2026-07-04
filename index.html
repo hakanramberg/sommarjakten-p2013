@@ -31,15 +31,89 @@
     </header>
 
     <nav class="tabs" aria-label="Huvudnavigering">
-      <button class="tab is-active" type="button" data-view="passView">Pass</button>
-      <button class="tab" type="button" data-view="leaderboardView">Topplista</button>
-      <button class="tab" type="button" data-view="playerView">Spelare</button>
-      <button class="tab" type="button" data-view="coachView">Tränare</button>
+      <button class="tab is-active" type="button" data-view="passView">
+        <span class="tab-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M8 4h8l2 3v13H6V7l2-3Z"></path><path d="M9 11h6M9 15h4"></path><path d="M10 4v3h4V4"></path></svg>
+        </span>
+        <span>Pass</span>
+      </button>
+      <button class="tab" type="button" data-view="leaderboardView">
+        <span class="tab-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M8 5h8v3a4 4 0 0 1-8 0V5Z"></path><path d="M8 7H4a4 4 0 0 0 4 4M16 7h4a4 4 0 0 1-4 4"></path><path d="M12 12v5M9 20h6M10 17h4"></path></svg>
+        </span>
+        <span>Topplista</span>
+      </button>
+      <button class="tab" type="button" data-view="playerView">
+        <span class="tab-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"></path><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>
+        </span>
+        <span>Spelare</span>
+      </button>
+      <button class="tab" type="button" data-view="coachView">
+        <span class="tab-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 4h10l2 3v13H5V7l2-3Z"></path><path d="M9 4v3h6V4M8.5 12h7M8.5 16h4"></path><path d="M16 15l1.5 1.5L21 13"></path></svg>
+        </span>
+        <span>Tränare</span>
+      </button>
     </nav>
 
     <main>
       <section class="view is-active" id="passView" aria-labelledby="passTitle">
         <div class="mockup-grid">
+          <div class="register-column">
+            <div class="register-topbar">
+              <span class="runner-mark" aria-hidden="true">↗</span>
+              <h2 id="passTitle">Registrera pass</h2>
+            </div>
+
+            <form class="panel register-panel" id="sessionForm">
+              <div class="form-step">
+                <p class="step-label">1. Välj spelare</p>
+                <div class="field">
+                  <label for="sessionPlayer">Spelare</label>
+                  <select id="sessionPlayer" name="playerName" required>
+                    <option value="">Välj spelare</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-step">
+                <div class="section-heading section-heading--tight">
+                  <div>
+                    <p class="step-label">2. Välj övningar</p>
+                    <h2>Välj 1-8 övningar</h2>
+                  </div>
+                  <span id="selectedExerciseCount">0 valda</span>
+                </div>
+                <div class="exercise-grid" id="exerciseGrid"></div>
+              </div>
+
+              <div class="score-panel" aria-live="polite">
+                <div>
+                  <span class="score-panel__number" id="sessionScore">0</span>
+                  <span class="score-panel__label">poäng</span>
+                </div>
+                <div class="score-panel__meta">
+                  <strong id="sessionExerciseSummary">Inga övningar valda</strong>
+                  <span id="sessionBonusSummary">Bonusbadges visas här.</span>
+                </div>
+              </div>
+
+              <div class="badge-strip" id="sessionBadges" aria-label="Bonusbadges"></div>
+
+              <div class="form-step">
+                <p class="step-label">3. Kommentar</p>
+                <div class="field">
+                  <label for="sessionNotes">Kommentar, valfritt</label>
+                  <textarea id="sessionNotes" name="notes" maxlength="240" placeholder="Hur kändes passet?"></textarea>
+                </div>
+              </div>
+
+              <button class="primary-action" type="submit">Spara pass</button>
+              <p class="save-status" id="saveStatus" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+
           <aside class="dashboard-column" aria-label="Sommarjakten översikt">
             <div class="weekly-card" id="passWeeklySpotlight"></div>
 
@@ -84,60 +158,6 @@
               <div id="passRecentSessions" class="session-list"></div>
             </div>
           </aside>
-
-          <div class="register-column">
-            <div class="register-topbar">
-              <span class="runner-mark" aria-hidden="true">↗</span>
-              <h2 id="passTitle">Registrera pass</h2>
-            </div>
-
-            <form class="panel register-panel" id="sessionForm">
-              <div class="form-step">
-                <p class="step-label">1. Välj spelare</p>
-                <div class="field">
-                  <label for="sessionPlayer">Spelare</label>
-                  <select id="sessionPlayer" name="playerName" required>
-                    <option value="">Välj spelare</option>
-                  </select>
-                </div>
-              </div>
-
-              <div class="form-step">
-                <div class="section-heading section-heading--tight">
-                  <div>
-                    <p class="step-label">2. Välj övning</p>
-                    <h2>Välj 1-6 övningar</h2>
-                  </div>
-                  <span id="selectedExerciseCount">0 valda</span>
-                </div>
-                <div class="exercise-grid" id="exerciseGrid"></div>
-              </div>
-
-              <div class="score-panel" aria-live="polite">
-                <div>
-                  <span class="score-panel__number" id="sessionScore">0</span>
-                  <span class="score-panel__label">poäng</span>
-                </div>
-                <div class="score-panel__meta">
-                  <strong id="sessionExerciseSummary">Inga övningar valda</strong>
-                  <span id="sessionBonusSummary">Bonusbadges visas här.</span>
-                </div>
-              </div>
-
-              <div class="badge-strip" id="sessionBadges" aria-label="Bonusbadges"></div>
-
-              <div class="form-step">
-                <p class="step-label">3. Kommentar</p>
-                <div class="field">
-                  <label for="sessionNotes">Kommentar, valfritt</label>
-                  <textarea id="sessionNotes" name="notes" maxlength="240" placeholder="Hur kändes passet?"></textarea>
-                </div>
-              </div>
-
-              <button class="primary-action" type="submit">Spara pass</button>
-              <p class="save-status" id="saveStatus" role="status" aria-live="polite"></p>
-            </form>
-          </div>
 
           <aside class="profile-column" aria-label="Spelarprofil">
             <div class="profile-card" id="sideProfileCard"></div>

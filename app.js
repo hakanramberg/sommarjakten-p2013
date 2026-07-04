@@ -1,6 +1,7 @@
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyS04CFxA-98pigIeGQjnTCISZmx_hNFqVfZr_7Du4gc-8p90ROX4BQovyyoyD9qoc/exec";
 
 const TEAM_GOAL = 20000;
+const FETCH_TIMEOUT_MS = 8000;
 const STORAGE_KEYS = {
   cachedLeaderboard: "sommarjaktenP2013.cachedLeaderboard",
   latestSessions: "sommarjaktenP2013.latestSessions",
@@ -92,6 +93,26 @@ const exercises = [
     reps: "3 x 5 per ben",
     description: "Hoppa kontrollerat och frys landningen i två sekunder.",
     bonusTags: ["jump"]
+  },
+  {
+    id: "pushups",
+    name: "Armhävningar",
+    icon: "A",
+    points: 25,
+    category: "Styrka",
+    reps: "3 x 8",
+    description: "Rak kropp, stark bål och kontrollerad press hela vägen.",
+    bonusTags: ["strength"]
+  },
+  {
+    id: "situps",
+    name: "Situps",
+    icon: "S",
+    points: 20,
+    category: "Bål",
+    reps: "3 x 12",
+    description: "Explosivt upp, lugnt ner och fötterna stadigt i marken.",
+    bonusTags: ["strength"]
   }
 ];
 
@@ -220,7 +241,8 @@ function renderDailyMission() {
     "Välj minst tre övningar och jaga bonusen Bra pass.",
     "Kombinera Skridskohopp och Försvarssteg för att bli Försvarsgeneral.",
     "Satsa på hoppstyrka: två hoppövningar låter dig låsa upp Jump Master.",
-    "Kör alla sex övningar för Full pott och ett rejält kliv på topplistan.",
+    "Kör alla åtta övningar för Full pott och ett rejält kliv på topplistan.",
+    "Avsluta med armhävningar och situps för en starkare handbollskropp.",
     "Kort och smart slår långt och aldrig: välj en övning och håll rutinen."
   ];
   const seed = new Date().toISOString().slice(0, 10).split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
@@ -238,13 +260,13 @@ function renderExercises() {
     button.dataset.exerciseId = exercise.id;
     button.setAttribute("aria-pressed", "false");
     button.innerHTML = `
-      <div class="exercise-card__top">
-        <span class="exercise-icon" aria-hidden="true">${exercise.icon}</span>
-        <div>
-          <h3>${exercise.name}</h3>
-          <p>${exercise.description}</p>
-        </div>
+      <div class="exercise-card__visual">
+        ${renderExerciseArt(exercise.id)}
         <span class="exercise-card__points">${exercise.points} p</span>
+      </div>
+      <div class="exercise-card__body">
+        <h3>${exercise.name}</h3>
+        <p>${exercise.description}</p>
       </div>
       <div class="exercise-card__meta">
         <span class="tag">${exercise.category}</span>
@@ -301,7 +323,7 @@ function calculateSession() {
     bonus += 15;
     badges.push("Jump Master");
   }
-  if (selected.length === 6) {
+  if (selected.length === exercises.length) {
     bonus += 25;
     badges.push("Full pott");
   }
@@ -333,7 +355,7 @@ function updateSessionSummary() {
     ? `Bonus: ${result.badges.join(", ")}`
     : "Bonusbadges visas här.";
   el.sessionBadges.innerHTML = result.badges.length
-    ? result.badges.map((badge) => `<span class="badge">${badge}</span>`).join("")
+    ? result.badges.map(renderBadgeChip).join("")
     : '<span class="compact-pill">Inga bonusbadges ännu</span>';
 }
 
@@ -368,7 +390,7 @@ async function saveSession(event) {
   saveLocalSession(payload);
 
   try {
-    await fetch(APPS_SCRIPT_URL, {
+    await fetchWithTimeout(APPS_SCRIPT_URL, {
       method: "POST",
       mode: "no-cors",
       headers: {
@@ -376,7 +398,7 @@ async function saveSession(event) {
       },
       body: JSON.stringify(payload)
     });
-    el.saveStatus.textContent = "Passet är sparat. Topplistan uppdateras när Google Sheets har tagit emot det.";
+    el.saveStatus.textContent = "Passet är sparat lokalt och skickat till Google Sheets. Topplistan uppdateras när Google Sheets har tagit emot det.";
   } catch (error) {
     el.saveStatus.textContent = "Kunde inte nå Google Sheets. Passet finns sparat lokalt på den här enheten.";
   } finally {
@@ -404,13 +426,14 @@ function saveLocalSession(session) {
 }
 
 function getLocalSessions() {
-  return readJson(STORAGE_KEYS.latestSessions, []);
+  const sessions = readJson(STORAGE_KEYS.latestSessions, []);
+  return Array.isArray(sessions) ? sessions : [];
 }
 
 async function loadLeaderboard() {
   el.refreshLeaderboard.disabled = true;
   try {
-    const response = await fetch(`${APPS_SCRIPT_URL}?t=${Date.now()}`, { cache: "no-store" });
+    const response = await fetchWithTimeout(`${APPS_SCRIPT_URL}?t=${Date.now()}`, { cache: "no-store" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     if (!data || data.ok !== true || !Array.isArray(data.leaderboard)) {
@@ -583,7 +606,7 @@ function renderPlayerView() {
       <p class="row-subtitle">${nextText}</p>
     </div>
     <div class="badge-strip">
-      ${badges.length ? badges.map((badge) => `<span class="badge">${badge}</span>`).join("") : '<span class="compact-pill">Inga badges ännu</span>'}
+      ${badges.length ? badges.map(renderBadgeChip).join("") : '<span class="compact-pill">Inga badges ännu</span>'}
     </div>
   `;
 
@@ -622,13 +645,8 @@ function renderSideProfile(playerName, score, level, progress, badges) {
   }
 
   if (el.sideBadgeStrip) {
-    const badgeCatalog = ["Jump Master", "Speedster", "Full pott", "Försvarsgeneral", "Summer Hero"];
-    el.sideBadgeStrip.innerHTML = badgeCatalog.map((badge, index) => `
-      <div class="shield-badge ${badges.includes(badge) ? "" : "is-locked"}">
-        <span class="shield" style="--shield-color:${getBadgeColor(badge, index)}">${getBadgeSymbol(badge)}</span>
-        <span>${badge}</span>
-      </div>
-    `).join("");
+    const badgeCatalog = ["Jump Master", "Speedster", "Full pott", "Försvarsgeneral", "Summer Hero", "Legend"];
+    el.sideBadgeStrip.innerHTML = badgeCatalog.map((badge, index) => renderShieldBadge(badge, badges.includes(badge), index)).join("");
   }
 
   if (el.developmentChart) {
@@ -656,9 +674,9 @@ function renderSessionRows(sessions) {
   return sessions.map((session) => `
     <div class="session-row">
       <div>
-        <div class="row-title">${session.playerName}</div>
-        <p class="row-subtitle">${formatDate(session.clientTimestamp)} · ${session.exerciseCount} övningar · ${session.exercises.join(", ")}</p>
-        ${session.notes ? `<p class="row-subtitle">${session.notes}</p>` : ""}
+        <div class="row-title">${escapeHtml(session.playerName)}</div>
+        <p class="row-subtitle">${formatDate(session.clientTimestamp)} · ${Number(session.exerciseCount) || normalizeSessionExercises(session).length} övningar · ${normalizeSessionExercises(session).map(escapeHtml).join(", ")}</p>
+        ${session.notes ? `<p class="row-subtitle">${escapeHtml(session.notes)}</p>` : ""}
       </div>
       <div class="row-points">${session.score} p</div>
     </div>
@@ -724,22 +742,88 @@ function getBadgeColor(badge, index) {
   return colors[badge] || ["#6d35d8", "#0573d8", "#f25216", "#0b7b2a", "#7b818a"][index % 5];
 }
 
-function getBadgeSymbol(badge) {
-  if (badge === "Speedster") return "»";
-  if (badge === "Försvarsgeneral") return "▣";
-  if (badge === "Full pott") return "6";
-  if (badge === "Legend") return "L";
-  if (badge === "Summer Hero") return "★";
-  if (badge === "Stort pass") return "5";
-  if (badge === "Bra pass") return "3";
-  return "↗";
+function renderBadgeChip(badge, index = 0) {
+  return `
+    <span class="badge badge--${getBadgeKey(badge)}" style="--badge-color:${getBadgeColor(badge, index)}">
+      <span class="badge__icon">${getBadgeIcon(badge)}</span>
+      <span>${badge}</span>
+    </span>
+  `;
+}
+
+function renderShieldBadge(badge, isUnlocked, index) {
+  return `
+    <div class="shield-badge ${isUnlocked ? "" : "is-locked"}">
+      <span class="shield shield--${getBadgeKey(badge)}" style="--shield-color:${getBadgeColor(badge, index)}">
+        ${getBadgeIcon(badge)}
+      </span>
+      <span>${badge}</span>
+    </div>
+  `;
+}
+
+function getBadgeKey(badge) {
+  return String(badge)
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function getBadgeIcon(badge) {
+  if (badge === "Speedster") {
+    return svgIcon('<path d="M13 2 4 14h7l-1 8 10-13h-7l1-7Z"></path>');
+  }
+  if (badge === "Försvarsgeneral") {
+    return svgIcon('<path d="M12 3 5 6v5c0 4.5 2.7 7.5 7 9.5 4.3-2 7-5 7-9.5V6l-7-3Z"></path><path d="M9 12h6M12 9v6"></path>');
+  }
+  if (badge === "Full pott") {
+    return svgIcon('<path d="M12 3 5 6v5c0 4.5 2.7 7.5 7 9.5 4.3-2 7-5 7-9.5V6l-7-3Z"></path><path d="m8.5 12.5 2.2 2.2 4.8-5.4"></path>');
+  }
+  if (badge === "Legend") {
+    return svgIcon('<path d="m12 3 2.6 5.3 5.9.9-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9-4.3-4.2 5.9-.9L12 3Z"></path>');
+  }
+  if (badge === "Summer Hero") {
+    return svgIcon('<circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M4.9 4.9 7 7M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1 7 17M17 7l2.1-2.1"></path>');
+  }
+  if (badge === "Stort pass") {
+    return svgIcon('<path d="M12 3c2.8 2.5 4.2 4.9 4.2 7.3A4.2 4.2 0 0 1 12 14.5a4.2 4.2 0 0 1-4.2-4.2C7.8 7.9 9.2 5.5 12 3Z"></path><path d="M7 18h10M9 21h6"></path>');
+  }
+  if (badge === "Bra pass") {
+    return svgIcon('<circle cx="12" cy="12" r="8"></circle><path d="m8.5 12.5 2.2 2.2 4.8-5.4"></path>');
+  }
+  return svgIcon('<path d="M5 12h14M13 6l6 6-6 6"></path>');
+}
+
+function renderExerciseArt(exerciseId) {
+  const art = {
+    skater: exerciseSvg('<path class="art-line-soft" d="M20 68h120"></path><path class="art-line" d="M42 35 23 52l19 17M118 35l19 17-19 17"></path><circle class="art-red" cx="82" cy="24" r="8"></circle><path class="art-dark" d="M78 33 63 48l18 8 18-18"></path><path class="art-dark" d="M78 55 57 70M88 55l22 15"></path>'),
+    "line-jumps": exerciseSvg('<path class="art-line-soft" d="M80 18v58"></path><path class="art-line" d="M50 34h22M88 58h22"></path><path class="art-red" d="M42 46c10-8 20-8 30 0"></path><path class="art-red" d="M88 46c10 8 20 8 30 0"></path><circle class="art-dark-fill" cx="57" cy="60" r="5"></circle><circle class="art-dark-fill" cx="103" cy="32" r="5"></circle>'),
+    "vertical-jumps": exerciseSvg('<path class="art-line-soft" d="M33 74h94"></path><path class="art-line" d="M80 70V24M68 36l12-12 12 12"></path><circle class="art-red" cx="80" cy="44" r="7"></circle><path class="art-dark" d="M80 52v16M64 58l16-6 16 6M72 72l8-4 8 4"></path>'),
+    "defense-steps": exerciseSvg('<path class="art-line-soft" d="M24 72h112"></path><path class="art-red" d="M80 18 50 30v22c0 18 12 28 30 35 18-7 30-17 30-35V30L80 18Z"></path><path class="art-light" d="M63 50h34M80 35v32"></path><path class="art-dark" d="M45 58h24M91 58h24"></path>'),
+    "explosive-starts": exerciseSvg('<path class="art-line-soft" d="M28 70h104M44 58h60M54 46h42"></path><circle class="art-red" cx="66" cy="28" r="7"></circle><path class="art-dark" d="M70 36 91 45l-16 11M70 36 56 52l20 4M76 56l-9 18M88 48l24 6"></path><path class="art-line" d="M111 28h25M119 38h20"></path>'),
+    "single-leg-jumps": exerciseSvg('<path class="art-line-soft" d="M26 74h108"></path><path class="art-line" d="M80 20v18"></path><circle class="art-red" cx="80" cy="42" r="7"></circle><path class="art-dark" d="M80 50v16M62 54l18-4 18 4M80 66l-16 12M80 66l18 7"></path><path class="art-line" d="M61 24c12-10 26-10 38 0"></path>'),
+    pushups: exerciseSvg('<path class="art-line-soft" d="M26 74h108"></path><circle class="art-red" cx="48" cy="47" r="7"></circle><path class="art-dark" d="M55 50h48l22 14M102 50l-14 24M57 56 44 74"></path><path class="art-line" d="M116 39h19"></path>'),
+    situps: exerciseSvg('<path class="art-red-soft" d="M38 70h84"></path><circle class="art-red" cx="68" cy="38" r="7"></circle><path class="art-dark" d="M72 45c14 8 24 17 30 28M68 45 52 66M94 72h28M52 66l-14 6"></path><path class="art-line" d="M94 30c16 8 24 21 24 39"></path>')
+  };
+  return `<span class="exercise-art exercise-art--${exerciseId}" aria-hidden="true">${art[exerciseId] || exerciseSvg('<path class="art-line" d="M32 60h96M80 24v52"></path>')}</span>`;
+}
+
+function exerciseSvg(content) {
+  return `<svg viewBox="0 0 160 92" focusable="false">${content}</svg>`;
+}
+
+function svgIcon(paths) {
+  return `<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">${paths}</svg>`;
 }
 
 function getLocalStreak(sessions) {
   if (!sessions.length) return 0;
   const days = new Set(sessions
     .filter((session) => session.clientTimestamp)
-    .map((session) => new Date(session.clientTimestamp).toISOString().slice(0, 10)));
+    .map((session) => getIsoDateKey(session.clientTimestamp))
+    .filter(Boolean));
   if (!days.size) return 0;
   let streak = 0;
   const cursor = new Date();
@@ -762,7 +846,7 @@ function renderDevelopmentChart(playerName) {
     date.setDate(now.getDate() - index);
     const key = date.toISOString().slice(0, 10);
     const score = sessions
-      .filter((session) => session.clientTimestamp && session.clientTimestamp.slice(0, 10) === key)
+      .filter((session) => getIsoDateKey(session.clientTimestamp) === key)
       .reduce((sum, session) => sum + (Number(session.score) || 0), 0);
     days.push({
       label: new Intl.DateTimeFormat("sv-SE", { weekday: "short" }).format(date),
@@ -844,6 +928,32 @@ function csvEscape(value) {
   return `"${String(value ?? "").replaceAll('"', '""')}"`;
 }
 
+function normalizeSessionExercises(session) {
+  return Array.isArray(session.exercises) ? session.exercises : [];
+}
+
+function escapeHtml(value) {
+  return String(value ?? "")
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function getIsoDateKey(value) {
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+}
+
+function fetchWithTimeout(url, options = {}) {
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+  return fetch(url, { ...options, signal: controller.signal }).finally(() => {
+    window.clearTimeout(timeout);
+  });
+}
+
 function readJson(key, fallback) {
   try {
     const value = localStorage.getItem(key);
@@ -863,10 +973,12 @@ function formatNumber(number) {
 
 function formatDate(value) {
   if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
   return new Intl.DateTimeFormat("sv-SE", {
     month: "short",
     day: "numeric",
     hour: "2-digit",
     minute: "2-digit"
-  }).format(new Date(value));
+  }).format(date);
 }

@@ -148,6 +148,9 @@ h3 {
 }
 
 .tab {
+  display: grid;
+  gap: 3px;
+  place-items: center;
   min-height: 42px;
   padding: 8px 4px;
   border: 0;
@@ -157,6 +160,27 @@ h3 {
   font-size: 0.78rem;
   font-weight: 900;
   cursor: pointer;
+  text-align: center;
+}
+
+.tab-icon {
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+}
+
+.tab-icon svg,
+.badge svg,
+.shield svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
 }
 
 .tab.is-active {
@@ -347,9 +371,26 @@ textarea:focus {
 }
 
 .badge {
-  border: 1px solid rgba(227, 6, 19, 0.18);
-  background: #fff0f1;
-  color: var(--ankaret-dark);
+  gap: 6px;
+  padding: 5px 10px 5px 6px;
+  border: 1px solid rgba(21, 21, 21, 0.06);
+  background: linear-gradient(135deg, var(--badge-color, var(--ankaret-red)), #151515);
+  color: #fff;
+  box-shadow: 0 8px 16px rgba(21, 21, 21, 0.08);
+}
+
+.badge__icon {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  place-items: center;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.badge__icon svg {
+  width: 15px;
+  height: 15px;
 }
 
 .compact-pill {
@@ -773,6 +814,23 @@ body {
   background: linear-gradient(135deg, var(--ankaret-red), #b9000d);
 }
 
+.tab::before {
+  display: none !important;
+  content: none !important;
+}
+
+.tab-icon {
+  width: 25px;
+  height: 25px;
+  padding: 4px;
+  border-radius: 10px;
+  background: rgba(21, 21, 21, 0.06);
+}
+
+.tab.is-active .tab-icon {
+  background: rgba(255, 255, 255, 0.18);
+}
+
 .mockup-grid {
   display: grid;
   gap: 14px;
@@ -785,6 +843,18 @@ body {
   align-content: start;
   gap: 12px;
   min-width: 0;
+}
+
+.register-column {
+  order: 1;
+}
+
+.dashboard-column {
+  order: 2;
+}
+
+.profile-column {
+  order: 3;
 }
 
 .weekly-card {
@@ -1012,21 +1082,114 @@ body {
 
 .exercise-grid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
 }
 
 .exercise-card {
-  min-height: 114px;
-  padding: 10px;
+  min-height: 178px;
+  align-content: start;
+  gap: 9px;
+  padding: 8px;
   border-color: #dfe1e6;
   border-radius: 12px;
+  background: linear-gradient(180deg, #fff, #fbfbfc);
   box-shadow: none;
-  text-align: center;
+  overflow: hidden;
+  text-align: left;
 }
 
 .exercise-card.is-selected {
   border-color: var(--ankaret-red);
+  background: linear-gradient(180deg, #fff8f8, #fff);
   box-shadow: 0 10px 22px rgba(227, 6, 19, 0.16);
+}
+
+.exercise-card__visual {
+  position: relative;
+  min-height: 76px;
+}
+
+.exercise-art {
+  display: grid;
+  width: 100%;
+  height: 76px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 78% 18%, rgba(227, 6, 19, 0.16), transparent 2.6rem),
+    linear-gradient(135deg, #f4f6f9, #fff);
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(21, 21, 21, 0.06);
+}
+
+.exercise-art svg {
+  width: 100%;
+  height: 100%;
+}
+
+.art-line,
+.art-dark,
+.art-light,
+.art-line-soft,
+.art-red-soft {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.art-line {
+  stroke: var(--ankaret-red);
+  stroke-width: 6;
+}
+
+.art-dark {
+  stroke: #151515;
+  stroke-width: 7;
+}
+
+.art-light {
+  stroke: #fff;
+  stroke-width: 6;
+}
+
+.art-line-soft {
+  stroke: rgba(21, 21, 21, 0.16);
+  stroke-width: 7;
+}
+
+.art-red-soft {
+  stroke: rgba(227, 6, 19, 0.22);
+  stroke-width: 9;
+}
+
+.art-red {
+  fill: var(--ankaret-red);
+}
+
+.art-dark-fill {
+  fill: #151515;
+}
+
+.exercise-card.is-selected .exercise-art {
+  background:
+    radial-gradient(circle at 78% 18%, rgba(255, 255, 255, 0.24), transparent 2.6rem),
+    linear-gradient(135deg, var(--ankaret-red), #9d0010);
+}
+
+.exercise-card.is-selected .art-line,
+.exercise-card.is-selected .art-dark,
+.exercise-card.is-selected .art-line-soft,
+.exercise-card.is-selected .art-red-soft {
+  stroke: #fff;
+}
+
+.exercise-card.is-selected .art-red,
+.exercise-card.is-selected .art-dark-fill {
+  fill: #fff;
+}
+
+.exercise-card__body {
+  display: grid;
+  gap: 4px;
 }
 
 .exercise-card__top {
@@ -1054,7 +1217,8 @@ body {
 }
 
 .exercise-card h3 {
-  font-size: 0.9rem;
+  font-size: 0.92rem;
+  line-height: 1.1;
 }
 
 .exercise-card p {
@@ -1062,6 +1226,9 @@ body {
 }
 
 .exercise-card__points {
+  position: absolute;
+  right: 7px;
+  bottom: 7px;
   padding: 4px 7px;
   border-radius: 999px;
   background: #fff2f3;
@@ -1069,8 +1236,14 @@ body {
   font-size: 0.78rem;
 }
 
+.exercise-card.is-selected .exercise-card__points {
+  background: #fff;
+  color: var(--ankaret-red);
+}
+
 .exercise-card__meta {
   justify-content: center;
+  text-align: center;
 }
 
 .exercise-card__meta .tag:first-child {
@@ -1190,6 +1363,7 @@ body {
 }
 
 .shield {
+  position: relative;
   display: grid;
   width: 58px;
   height: 64px;
@@ -1197,8 +1371,24 @@ body {
   clip-path: polygon(50% 0, 96% 16%, 84% 78%, 50% 100%, 16% 78%, 4% 16%);
   background: linear-gradient(135deg, var(--shield-color), #111);
   color: #fff;
-  font-weight: 950;
   box-shadow: inset 0 0 0 5px rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+
+.shield::after {
+  position: absolute;
+  inset: 6px 8px auto;
+  height: 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.2);
+  content: "";
+}
+
+.shield svg {
+  position: relative;
+  z-index: 1;
+  width: 28px;
+  height: 28px;
 }
 
 .mini-chart {
@@ -1255,6 +1445,18 @@ body {
   .mockup-grid {
     grid-template-columns: minmax(250px, 0.9fr) minmax(360px, 1.1fr) minmax(300px, 0.95fr);
     align-items: start;
+  }
+
+  .dashboard-column {
+    order: 1;
+  }
+
+  .register-column {
+    order: 2;
+  }
+
+  .profile-column {
+    order: 3;
   }
 
   .register-topbar {
