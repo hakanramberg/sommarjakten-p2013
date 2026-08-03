@@ -21,27 +21,6 @@ const DEFAULT_BRAND = {
   teamGoal: DEFAULT_TEAM_GOAL
 };
 
-const CLUB_PRESETS = {
-  ankaret: {
-    clubName: "HK Ankaret",
-    primaryColor: "#e30613",
-    darkColor: "#9d0010",
-    logoUrl: "assets/hk-ankaret-logo.png"
-  },
-  malmo: {
-    clubName: "HK Malmö",
-    primaryColor: "#0067b1",
-    darkColor: "#003f73",
-    logoUrl: "assets/hk-ankaret-logo.png"
-  },
-  lugi: {
-    clubName: "Lugi HF",
-    primaryColor: "#8b1730",
-    darkColor: "#4d0d1b",
-    logoUrl: "assets/hk-ankaret-logo.png"
-  }
-};
-
 const DEFAULT_PLAYERS = [
   "Albin Ericsson",
   "Alexander Leufstedt",
@@ -272,7 +251,6 @@ function cacheElements() {
     "activePlayersCount",
     "adminAppName",
     "adminClubName",
-    "adminClubPreset",
     "adminExerciseCategory",
     "adminExerciseDescription",
     "adminExerciseId",
@@ -374,7 +352,6 @@ function wireEvents() {
 
   if (el.adminUnlock) el.adminUnlock.addEventListener("click", unlockAdmin);
   if (el.brandForm) el.brandForm.addEventListener("submit", saveBrandSettings);
-  if (el.adminClubPreset) el.adminClubPreset.addEventListener("change", applyClubPreset);
   if (el.adminLogoFile) el.adminLogoFile.addEventListener("change", handleLogoUpload);
   if (el.playerForm) el.playerForm.addEventListener("submit", addAdminPlayer);
   if (el.exerciseForm) el.exerciseForm.addEventListener("submit", saveAdminExercise);
@@ -944,15 +921,6 @@ function saveBrandSettings(event) {
   applyBranding();
   renderAllViews();
   setAdminStatus("Site-valen är sparade lokalt.");
-}
-
-function applyClubPreset() {
-  const preset = CLUB_PRESETS[el.adminClubPreset.value];
-  if (!preset) return;
-  setValue(el.adminClubName, preset.clubName);
-  setValue(el.adminThemeColor, preset.primaryColor);
-  setValue(el.adminThemeDark, preset.darkColor);
-  setValue(el.adminLogoUrl, preset.logoUrl);
 }
 
 function handleLogoUpload(event) {
