@@ -144,6 +144,8 @@ const levels = [
 
 const state = {
   adminUnlocked: false,
+  exerciseUsage: [],
+  exerciseUsageSource: "Lokala pass",
   selectedExercises: new Set(),
   leaderboard: [],
   weeklyLeaderboard: [],
@@ -282,6 +284,7 @@ function cacheElements() {
     "exerciseGrid",
     "exerciseForm",
     "exerciseUsageList",
+    "exerciseUsageSource",
     "exportCsv",
     "exportConfig",
     "heroTeamScore",
@@ -538,6 +541,10 @@ async function saveSession(event) {
 
   setSaving(true);
   saveLocalSession(payload);
+  if (state.exerciseUsageSource !== "Google Sheets") {
+    state.exerciseUsage = buildExerciseUsageFromSessions(getLocalSessions());
+    state.exerciseUsageSource = "Lokal fallback";
+  }
 
   try {
     await fetchWithTimeout(APPS_SCRIPT_URL, {
@@ -592,16 +599,23 @@ async function loadLeaderboard() {
 
     state.leaderboard = normalizeLeaderboard(data.leaderboard);
     state.weeklyLeaderboard = normalizeLeaderboard(data.weeklyLeaderboard || data.leaderboard);
+    const remoteExerciseUsage = getExerciseUsageFromResponse(data);
+    state.exerciseUsage = remoteExerciseUsage.length ? remoteExerciseUsage : buildExerciseUsageFromSessions(getLocalSessions());
+    state.exerciseUsageSource = remoteExerciseUsage.length ? "Google Sheets" : "Lokal fallback";
     state.dataSource = "Google Sheets";
     localStorage.setItem(STORAGE_KEYS.cachedLeaderboard, JSON.stringify({
       leaderboard: state.leaderboard,
       weeklyLeaderboard: state.weeklyLeaderboard,
+      exerciseUsage: state.exerciseUsage,
+      exerciseUsageSource: state.exerciseUsageSource,
       savedAt: new Date().toISOString()
     }));
   } catch (error) {
     const fallback = getFallbackLeaderboard();
     state.leaderboard = fallback.leaderboard;
     state.weeklyLeaderboard = fallback.weeklyLeaderboard.length ? fallback.weeklyLeaderboard : fallback.leaderboard;
+    state.exerciseUsage = fallback.exerciseUsage;
+    state.exerciseUsageSource = fallback.exerciseUsageSource;
     state.dataSource = fallback.source;
   } finally {
     el.refreshLeaderboard.disabled = false;
@@ -622,17 +636,24 @@ function normalizeLeaderboard(rows) {
 function getFallbackLeaderboard() {
   const cached = readJson(STORAGE_KEYS.cachedLeaderboard, null);
   if (cached && Array.isArray(cached.leaderboard) && cached.leaderboard.length) {
+    const cachedExerciseUsage = normalizeExerciseUsage(cached.exerciseUsage || []);
+    const localExerciseUsage = buildExerciseUsageFromSessions(getLocalSessions());
     return {
       leaderboard: normalizeLeaderboard(cached.leaderboard),
       weeklyLeaderboard: normalizeLeaderboard(cached.weeklyLeaderboard || cached.leaderboard),
+      exerciseUsage: cachedExerciseUsage.length ? cachedExerciseUsage : localExerciseUsage,
+      exerciseUsageSource: cachedExerciseUsage.length ? (cached.exerciseUsageSource || "Senast sparad lokal data") : "Lokala pass",
       source: "Senast sparad lokal data"
     };
   }
 
   const fromSessions = buildLeaderboardFromSessions(getLocalSessions());
+  const localExerciseUsage = buildExerciseUsageFromSessions(getLocalSessions());
   return {
     leaderboard: fromSessions,
     weeklyLeaderboard: fromSessions,
+    exerciseUsage: localExerciseUsage,
+    exerciseUsageSource: "Lokala pass",
     source: "Lokala pass"
   };
 }
@@ -817,14 +838,15 @@ function renderCoachView() {
     ? zeroScore.map((player) => `<span class="compact-pill">${player}</span>`).join("")
     : '<p class="empty-state">Alla spelare har registrerad poäng.</p>';
   el.coachRecentSessions.innerHTML = renderSessionRows(getLocalSessions().slice(0, 8));
+  if (el.exerciseUsageSource) el.exerciseUsageSource.textContent = state.exerciseUsageSource;
   if (el.exerciseUsageList) el.exerciseUsageList.innerHTML = renderExerciseUsage();
   renderAdminPanel();
 }
 
 function renderExerciseUsage() {
-  const usage = getExerciseUsage();
+  const usage = state.exerciseUsage.length ? state.exerciseUsage : buildExerciseUsageFromSessions(getLocalSessions());
   if (!usage.length) {
-    return '<p class="empty-state">Ingen lokal övningsstatistik ännu.</p>';
+    return '<p class="empty-state">Ingen övningsstatistik ännu.</p>';
   }
   const max = Math.max(...usage.map((item) => item.count), 1);
   return usage.map((item) => `
@@ -840,16 +862,66 @@ function renderExerciseUsage() {
   `).join("");
 }
 
-function getExerciseUsage() {
+function getExerciseUsageFromResponse(data) {
+  const usageRows = data.exerciseUsage || data.exerciseStats || data.exerciseLeaderboard;
+  const normalizedUsage = normalizeExerciseUsage(usageRows);
+  if (normalizedUsage.length) return normalizedUsage;
+
+  const sessionRows = data.sessions || data.recentSessions || data.entries || data.registrations;
+  return Array.isArray(sessionRows) ? buildExerciseUsageFromSessions(sessionRows) : [];
+}
+
+function normalizeExerciseUsage(rows) {
+  if (!rows) return [];
+  if (!Array.isArray(rows) && typeof rows === "object") {
+    return mergeExerciseUsage(Object.entries(rows).map(([name, count]) => ({ name, count })));
+  }
+  if (!Array.isArray(rows)) return [];
+  return mergeExerciseUsage(rows.map((row) => ({
+    name: String(row.name || row.exercise || row.exerciseName || "").trim(),
+    count: Number(row.count ?? row.uses ?? row.times ?? row.total) || 0
+  })));
+}
+
+function buildExerciseUsageFromSessions(sessions) {
   const counts = new Map(exercises.map((exercise) => [exercise.name, 0]));
-  getLocalSessions().forEach((session) => {
-    normalizeSessionExercises(session).forEach((exerciseName) => {
+  sessions.forEach((session) => {
+    getSessionExerciseNames(session).forEach((exerciseName) => {
       counts.set(exerciseName, (counts.get(exerciseName) || 0) + 1);
     });
   });
-  return [...counts.entries()]
-    .map(([name, count]) => ({ name, count }))
+  return sortExerciseUsage([...counts.entries()].map(([name, count]) => ({ name, count })));
+}
+
+function mergeExerciseUsage(rows) {
+  const counts = new Map(exercises.map((exercise) => [exercise.name, 0]));
+  rows.forEach((row) => {
+    if (!row.name) return;
+    counts.set(row.name, (counts.get(row.name) || 0) + row.count);
+  });
+  return sortExerciseUsage([...counts.entries()].map(([name, count]) => ({ name, count })));
+}
+
+function sortExerciseUsage(rows) {
+  return rows
     .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "sv"));
+}
+
+function getSessionExerciseNames(session) {
+  const value = session.exercises ?? session.exerciseNames ?? session.exerciseList ?? session.exercise;
+  if (Array.isArray(value)) return value.map((name) => String(name || "").trim()).filter(Boolean);
+  if (typeof value === "string") {
+    const trimmed = value.trim();
+    if (!trimmed) return [];
+    try {
+      const parsed = JSON.parse(trimmed);
+      if (Array.isArray(parsed)) return parsed.map((name) => String(name || "").trim()).filter(Boolean);
+    } catch (error) {
+      // Plain text from a sheet cell, such as "Löpning, Situps" or "Löpning + Situps".
+    }
+    return trimmed.split(/\s*(?:,|\+|\|)\s*/).map((name) => name.trim()).filter(Boolean);
+  }
+  return [];
 }
 
 async function unlockAdmin() {
