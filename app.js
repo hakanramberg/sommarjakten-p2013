@@ -131,6 +131,7 @@ const DEFAULT_EXERCISES = [
 ];
 
 let appConfig = buildDefaultConfig();
+let dynamicManifestUrl = "";
 let players = [...DEFAULT_PLAYERS];
 let exercises = cloneConfigValue(DEFAULT_EXERCISES);
 
@@ -222,11 +223,15 @@ function applyBranding() {
   document.title = `${brand.appName} ${brand.teamName}`.trim();
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) themeMeta.setAttribute("content", brand.primaryColor);
+  const appleTitleMeta = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (appleTitleMeta) appleTitleMeta.setAttribute("content", brand.appName);
 
+  const logoUrl = brand.logoUrl || DEFAULT_BRAND.logoUrl;
   if (el.clubLogo) {
-    el.clubLogo.src = brand.logoUrl || DEFAULT_BRAND.logoUrl;
+    el.clubLogo.src = logoUrl;
     el.clubLogo.alt = brand.clubName;
   }
+  updateBrowserIcons(brand, logoUrl);
   if (el.brandEyebrow) {
     el.brandEyebrow.textContent = `${brand.clubName} ${brand.teamName}`.trim();
     el.brandEyebrow.dataset.tagline = brand.tagline;
@@ -246,6 +251,68 @@ function renderGoalLabels() {
 
 function getTeamGoal() {
   return Number(appConfig.brand.teamGoal) || DEFAULT_TEAM_GOAL;
+}
+
+function updateBrowserIcons(brand, logoUrl) {
+  const iconHref = resolveAssetUrl(logoUrl);
+  const iconType = getIconMimeType(iconHref);
+
+  const favicon = document.getElementById("appIcon") || document.querySelector('link[rel="icon"]');
+  if (favicon) {
+    favicon.href = iconHref;
+    favicon.type = iconType;
+  }
+
+  const appleIcon = document.getElementById("appleTouchIcon") || document.querySelector('link[rel="apple-touch-icon"]');
+  if (appleIcon) {
+    appleIcon.href = iconHref;
+  }
+
+  updateDynamicManifest(brand, iconHref, iconType);
+}
+
+function updateDynamicManifest(brand, iconHref, iconType) {
+  const manifestLink = document.getElementById("appManifest") || document.querySelector('link[rel="manifest"]');
+  if (!manifestLink || typeof URL.createObjectURL !== "function") return;
+  if (dynamicManifestUrl) URL.revokeObjectURL(dynamicManifestUrl);
+
+  const appName = `${brand.appName} ${brand.teamName}`.trim();
+  const manifest = {
+    name: appName,
+    short_name: brand.appName || "Sommarjakten",
+    start_url: "./",
+    scope: "./",
+    display: "standalone",
+    theme_color: brand.primaryColor,
+    background_color: "#ffffff",
+    icons: [
+      { src: iconHref, sizes: "192x192", type: iconType, purpose: "any" },
+      { src: iconHref, sizes: "512x512", type: iconType, purpose: "any maskable" }
+    ]
+  };
+  dynamicManifestUrl = URL.createObjectURL(new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" }));
+  manifestLink.href = dynamicManifestUrl;
+}
+
+function resolveAssetUrl(value) {
+  const url = value || DEFAULT_BRAND.logoUrl;
+  if (url.startsWith("data:") || url.startsWith("blob:")) return url;
+  try {
+    return new URL(url, window.location.href).href;
+  } catch (error) {
+    return DEFAULT_BRAND.logoUrl;
+  }
+}
+
+function getIconMimeType(url) {
+  const lower = url.toLowerCase();
+  if (lower.startsWith("data:")) {
+    return lower.slice(5, lower.indexOf(";") > -1 ? lower.indexOf(";") : lower.indexOf(","));
+  }
+  if (lower.endsWith(".svg")) return "image/svg+xml";
+  if (lower.endsWith(".webp")) return "image/webp";
+  if (lower.endsWith(".jpg") || lower.endsWith(".jpeg")) return "image/jpeg";
+  return "image/png";
 }
 
 function cacheElements() {
