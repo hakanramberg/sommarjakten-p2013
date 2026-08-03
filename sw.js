@@ -1,4 +1,4 @@
-const CACHE_NAME = "sommarjakten-p2013-v6";
+const CACHE_NAME = "sommarjakten-p2013-admin-prototype-v1";
 const APP_SHELL = [
   "./",
   "./index.html",

@@ -1,6 +1,8 @@
 :root {
   --ankaret-red: #e30613;
   --ankaret-dark: #9d0010;
+  --theme-soft: rgba(227, 6, 19, 0.1);
+  --theme-shadow: rgba(227, 6, 19, 0.22);
   --ink: #151515;
   --muted: #676a72;
   --line: #e8e8ec;
@@ -27,7 +29,7 @@ body {
   font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color: var(--ink);
   background:
-    linear-gradient(180deg, rgba(227, 6, 19, 0.08), rgba(245, 246, 248, 0) 300px),
+    linear-gradient(180deg, var(--theme-soft, rgba(227, 6, 19, 0.08)), rgba(245, 246, 248, 0) 300px),
     var(--background);
 }
 
@@ -69,10 +71,10 @@ button {
   height: 64px;
   flex: 0 0 auto;
   object-fit: contain;
-  border: 2px solid rgba(227, 6, 19, 0.14);
+  border: 2px solid var(--theme-soft, rgba(227, 6, 19, 0.14));
   border-radius: var(--radius);
   background: #fff;
-  box-shadow: 0 10px 24px rgba(227, 6, 19, 0.18);
+  box-shadow: 0 10px 24px var(--theme-shadow, rgba(227, 6, 19, 0.18));
 }
 
 .eyebrow,
@@ -186,7 +188,7 @@ h3 {
 .tab.is-active {
   background: var(--ankaret-red);
   color: #fff;
-  box-shadow: 0 8px 18px rgba(227, 6, 19, 0.24);
+  box-shadow: 0 8px 18px var(--theme-shadow, rgba(227, 6, 19, 0.24));
 }
 
 .view {
@@ -215,7 +217,7 @@ h3 {
   margin-bottom: 12px;
   padding: 18px;
   background:
-    linear-gradient(135deg, rgba(227, 6, 19, 0.96), rgba(157, 0, 16, 0.96)),
+    linear-gradient(135deg, var(--ankaret-red), var(--ankaret-dark)),
     var(--ankaret-red);
   color: #fff;
 }
@@ -252,6 +254,7 @@ label {
   font-weight: 850;
 }
 
+input:not([type="checkbox"]):not([type="file"]),
 select,
 textarea {
   width: 100%;
@@ -262,6 +265,7 @@ textarea {
   outline: 0;
 }
 
+input:not([type="checkbox"]):not([type="file"]),
 select {
   min-height: 48px;
   padding: 0 12px;
@@ -273,10 +277,11 @@ textarea {
   resize: vertical;
 }
 
+input:focus,
 select:focus,
 textarea:focus {
   border-color: var(--ankaret-red);
-  box-shadow: 0 0 0 3px rgba(227, 6, 19, 0.14);
+  box-shadow: 0 0 0 3px var(--theme-soft, rgba(227, 6, 19, 0.14));
 }
 
 .section-heading {
@@ -705,7 +710,7 @@ textarea:focus {
 body {
   padding-bottom: 82px;
   background:
-    radial-gradient(circle at 10% 0%, rgba(227, 6, 19, 0.12), transparent 28rem),
+    radial-gradient(circle at 10% 0%, var(--theme-soft, rgba(227, 6, 19, 0.12)), transparent 28rem),
     linear-gradient(180deg, #fff 0, #f5f6f8 18rem);
 }
 
@@ -733,14 +738,14 @@ body {
   line-height: 0.94;
   text-transform: uppercase;
   white-space: nowrap;
-  text-shadow: 0 1px 0 rgba(157, 0, 16, 0.18);
+  text-shadow: 0 1px 0 var(--theme-soft, rgba(157, 0, 16, 0.18));
 }
 
 .hero h1::after {
   display: block;
   margin-top: 6px;
   color: var(--ink);
-  content: "P2013";
+  content: attr(data-team);
   font-size: 0.78em;
 }
 
@@ -753,7 +758,7 @@ body {
   display: block;
   margin-top: 4px;
   color: var(--ink);
-  content: "TRÄNA • UTVECKLAS • HA KUL";
+  content: attr(data-tagline);
   font-size: 0.83rem;
   font-weight: 750;
 }
@@ -763,7 +768,7 @@ body {
   min-width: 82px;
   border-radius: 14px;
   background: var(--ankaret-red);
-  box-shadow: 0 12px 24px rgba(227, 6, 19, 0.24);
+  box-shadow: 0 12px 24px var(--theme-shadow, rgba(227, 6, 19, 0.24));
 }
 
 .tabs {
@@ -811,7 +816,7 @@ body {
 }
 
 .tab.is-active {
-  background: linear-gradient(135deg, var(--ankaret-red), #b9000d);
+  background: linear-gradient(135deg, var(--ankaret-red), var(--ankaret-dark));
 }
 
 .tab::before {
@@ -864,8 +869,8 @@ body {
   color: #fff;
   background:
     radial-gradient(circle at 82% 34%, rgba(255, 214, 0, 0.28), transparent 4.8rem),
-    linear-gradient(135deg, #df0010, #a8000c);
-  box-shadow: 0 18px 34px rgba(227, 6, 19, 0.24);
+    linear-gradient(135deg, var(--ankaret-red), var(--ankaret-dark));
+  box-shadow: 0 18px 34px var(--theme-shadow, rgba(227, 6, 19, 0.24));
 }
 
 .weekly-card__inner {
@@ -1019,7 +1024,7 @@ body {
   margin: 0 -14px;
   padding: 12px 18px;
   border-radius: 16px 16px 0 0;
-  background: linear-gradient(135deg, var(--ankaret-red), #b9000d);
+  background: linear-gradient(135deg, var(--ankaret-red), var(--ankaret-dark));
   color: #fff;
 }
 
@@ -1101,7 +1106,7 @@ body {
 .exercise-card.is-selected {
   border-color: var(--ankaret-red);
   background: linear-gradient(180deg, #fff8f8, #fff);
-  box-shadow: 0 10px 22px rgba(227, 6, 19, 0.16);
+  box-shadow: 0 10px 22px var(--theme-shadow, rgba(227, 6, 19, 0.16));
 }
 
 .exercise-card__header {
@@ -1167,7 +1172,7 @@ body {
 }
 
 .score-panel {
-  border: 1px solid rgba(227, 6, 19, 0.16);
+  border: 1px solid var(--theme-soft, rgba(227, 6, 19, 0.16));
   background: linear-gradient(135deg, #fff4f5, #fff);
   color: var(--ink);
 }
@@ -1185,8 +1190,8 @@ body {
 .primary-action {
   min-height: 60px;
   border-radius: 14px;
-  background: linear-gradient(135deg, var(--ankaret-red), #b5000c);
-  box-shadow: 0 14px 28px rgba(227, 6, 19, 0.22);
+  background: linear-gradient(135deg, var(--ankaret-red), var(--ankaret-dark));
+  box-shadow: 0 14px 28px var(--theme-shadow, rgba(227, 6, 19, 0.22));
   text-transform: uppercase;
 }
 
@@ -1330,8 +1335,120 @@ body {
   font-weight: 950;
 }
 
+.usage-list,
+.admin-list,
+.admin-section,
+.admin-form {
+  display: grid;
+  gap: 10px;
+}
+
+.usage-row,
+.admin-list-row {
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.usage-row > div:first-child,
+.admin-list-row {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+}
+
+.usage-row > div:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.usage-row strong,
+.admin-list-row strong {
+  color: var(--ink);
+  font-size: 0.92rem;
+}
+
+.usage-row span,
+.admin-list-row span {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.usage-track {
+  height: 9px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #eef0f3;
+}
+
+.usage-track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--ankaret-red), var(--gold));
+}
+
+.admin-panel[hidden] {
+  display: none;
+}
+
+.admin-grid {
+  display: grid;
+  gap: 10px;
+}
+
+.admin-actions,
+.inline-admin-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.inline-admin-form input {
+  flex: 1 1 180px;
+}
+
+.admin-section {
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.admin-list-row--stacked {
+  grid-template-columns: 1fr;
+}
+
+.admin-list-row--stacked > div:first-child {
+  display: grid;
+  gap: 2px;
+}
+
+.bonus-options {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.bonus-options label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+  font-size: 0.82rem;
+}
+
 @media (min-width: 560px) {
   .exercise-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

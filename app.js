@@ -1,14 +1,48 @@
 const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyS04CFxA-98pigIeGQjnTCISZmx_hNFqVfZr_7Du4gc-8p90ROX4BQovyyoyD9qoc/exec";
 
-const TEAM_GOAL = 20000;
+const DEFAULT_TEAM_GOAL = 20000;
 const FETCH_TIMEOUT_MS = 8000;
 const STORAGE_KEYS = {
+  appConfig: "sommarjaktenP2013.appConfig",
+  adminPinHash: "sommarjaktenP2013.adminPinHash",
   cachedLeaderboard: "sommarjaktenP2013.cachedLeaderboard",
   latestSessions: "sommarjaktenP2013.latestSessions",
   lastPlayer: "sommarjaktenP2013.lastPlayer"
 };
 
-const players = [
+const DEFAULT_BRAND = {
+  appName: "Sommarjakten",
+  clubName: "HK Ankaret",
+  teamName: "P2013",
+  tagline: "TRÄNA • UTVECKLAS • HA KUL",
+  primaryColor: "#e30613",
+  darkColor: "#9d0010",
+  logoUrl: "assets/hk-ankaret-logo.png",
+  teamGoal: DEFAULT_TEAM_GOAL
+};
+
+const CLUB_PRESETS = {
+  ankaret: {
+    clubName: "HK Ankaret",
+    primaryColor: "#e30613",
+    darkColor: "#9d0010",
+    logoUrl: "assets/hk-ankaret-logo.png"
+  },
+  malmo: {
+    clubName: "HK Malmö",
+    primaryColor: "#0067b1",
+    darkColor: "#003f73",
+    logoUrl: "assets/hk-ankaret-logo.png"
+  },
+  lugi: {
+    clubName: "Lugi HF",
+    primaryColor: "#8b1730",
+    darkColor: "#4d0d1b",
+    logoUrl: "assets/hk-ankaret-logo.png"
+  }
+};
+
+const DEFAULT_PLAYERS = [
   "Albin Ericsson",
   "Alexander Leufstedt",
   "Alexander Ramberg",
@@ -33,7 +67,7 @@ const players = [
   "Wilhelm Nelson"
 ];
 
-const exercises = [
+const DEFAULT_EXERCISES = [
   {
     id: "skater",
     name: "Skridskohopp",
@@ -117,6 +151,10 @@ const exercises = [
   }
 ];
 
+let appConfig = buildDefaultConfig();
+let players = [...DEFAULT_PLAYERS];
+let exercises = cloneConfigValue(DEFAULT_EXERCISES);
+
 const levels = [
   { name: "Rookie", min: 0, next: 200 },
   { name: "Brons", min: 200, next: 500 },
@@ -126,6 +164,7 @@ const levels = [
 ];
 
 const state = {
+  adminUnlocked: false,
   selectedExercises: new Set(),
   leaderboard: [],
   weeklyLeaderboard: [],
@@ -136,6 +175,8 @@ const el = {};
 
 document.addEventListener("DOMContentLoaded", () => {
   cacheElements();
+  loadAppConfig();
+  applyBranding();
   populatePlayerSelects();
   renderDailyMission();
   renderExercises();
@@ -149,28 +190,142 @@ document.addEventListener("DOMContentLoaded", () => {
   }
 });
 
+function buildDefaultConfig() {
+  return {
+    brand: cloneConfigValue(DEFAULT_BRAND),
+    players: [...DEFAULT_PLAYERS],
+    exercises: cloneConfigValue(DEFAULT_EXERCISES)
+  };
+}
+
+function cloneConfigValue(value) {
+  return JSON.parse(JSON.stringify(value));
+}
+
+function loadAppConfig() {
+  appConfig = mergeConfig(readJson(STORAGE_KEYS.appConfig, null));
+  players = normalizePlayers(appConfig.players);
+  exercises = normalizeExercises(appConfig.exercises);
+  state.selectedExercises = new Set([...state.selectedExercises].filter((id) => exercises.some((exercise) => exercise.id === id)));
+}
+
+function mergeConfig(stored) {
+  const defaults = buildDefaultConfig();
+  if (!stored || typeof stored !== "object") return defaults;
+  const storedPlayers = normalizePlayers(stored.players);
+  const storedExercises = normalizeExercises(stored.exercises);
+  return {
+    brand: {
+      ...defaults.brand,
+      ...(stored.brand && typeof stored.brand === "object" ? stored.brand : {})
+    },
+    players: storedPlayers.length ? storedPlayers : defaults.players,
+    exercises: storedExercises.length ? storedExercises : defaults.exercises
+  };
+}
+
+function persistAppConfig() {
+  appConfig.players = [...players];
+  appConfig.exercises = cloneConfigValue(exercises);
+  localStorage.setItem(STORAGE_KEYS.appConfig, JSON.stringify(appConfig));
+}
+
+function applyBranding() {
+  const brand = appConfig.brand;
+  const root = document.documentElement;
+  root.style.setProperty("--ankaret-red", brand.primaryColor);
+  root.style.setProperty("--ankaret-dark", brand.darkColor);
+  root.style.setProperty("--theme-soft", hexToRgba(brand.primaryColor, 0.1));
+  root.style.setProperty("--theme-shadow", hexToRgba(brand.primaryColor, 0.22));
+
+  document.title = `${brand.appName} ${brand.teamName}`.trim();
+  const themeMeta = document.querySelector('meta[name="theme-color"]');
+  if (themeMeta) themeMeta.setAttribute("content", brand.primaryColor);
+
+  if (el.clubLogo) {
+    el.clubLogo.src = brand.logoUrl || DEFAULT_BRAND.logoUrl;
+    el.clubLogo.alt = brand.clubName;
+  }
+  if (el.brandEyebrow) {
+    el.brandEyebrow.textContent = `${brand.clubName} ${brand.teamName}`.trim();
+    el.brandEyebrow.dataset.tagline = brand.tagline;
+  }
+  if (el.appTitle) {
+    el.appTitle.textContent = brand.appName;
+    el.appTitle.dataset.team = brand.teamName;
+  }
+  renderGoalLabels();
+}
+
+function renderGoalLabels() {
+  const goal = formatNumber(getTeamGoal());
+  if (el.passTeamGoalHeading) el.passTeamGoalHeading.textContent = `${goal} lagpoäng`;
+  if (el.leaderboardTeamGoalHeading) el.leaderboardTeamGoalHeading.textContent = `${goal} poäng`;
+}
+
+function getTeamGoal() {
+  return Number(appConfig.brand.teamGoal) || DEFAULT_TEAM_GOAL;
+}
+
 function cacheElements() {
   [
     "activePlayersCount",
+    "adminAppName",
+    "adminClubName",
+    "adminClubPreset",
+    "adminExerciseCategory",
+    "adminExerciseDescription",
+    "adminExerciseId",
+    "adminExerciseList",
+    "adminExerciseName",
+    "adminExercisePoints",
+    "adminExerciseReps",
+    "adminPanel",
+    "adminPlayerList",
+    "adminPlayerName",
+    "adminStatus",
+    "adminTagline",
+    "adminTeamGoal",
+    "adminTeamName",
+    "adminThemeColor",
+    "adminThemeDark",
+    "adminLogoFile",
+    "adminLogoUrl",
+    "adminUnlock",
+    "appTitle",
+    "brandEyebrow",
+    "brandForm",
+    "clearExerciseForm",
+    "clubLogo",
     "coachRecentSessions",
     "coachTeamScore",
     "dailyMission",
+    "exerciseChoiceHeading",
     "exerciseGrid",
+    "exerciseForm",
+    "exerciseUsageList",
     "exportCsv",
+    "exportConfig",
     "heroTeamScore",
+    "importConfigButton",
+    "importConfigFile",
     "leaderboardList",
     "leaderboardSource",
+    "leaderboardTeamGoalHeading",
     "passMission",
     "passRecentSessions",
+    "passTeamGoalHeading",
     "passTeamGoalProgress",
     "passTeamGoalText",
     "passTeamScoreLine",
     "passWeeklySpotlight",
     "profilePlayer",
     "playerRecentSessions",
+    "playerForm",
     "playerSummary",
     "quickRegistration",
     "refreshLeaderboard",
+    "resetConfig",
     "saveStatus",
     "selectedExerciseCount",
     "sessionBadges",
@@ -216,16 +371,31 @@ function wireEvents() {
     el.profilePlayer.value = el.sessionPlayer.value;
     renderPlayerView();
   });
+
+  if (el.adminUnlock) el.adminUnlock.addEventListener("click", unlockAdmin);
+  if (el.brandForm) el.brandForm.addEventListener("submit", saveBrandSettings);
+  if (el.adminClubPreset) el.adminClubPreset.addEventListener("change", applyClubPreset);
+  if (el.adminLogoFile) el.adminLogoFile.addEventListener("change", handleLogoUpload);
+  if (el.playerForm) el.playerForm.addEventListener("submit", addAdminPlayer);
+  if (el.exerciseForm) el.exerciseForm.addEventListener("submit", saveAdminExercise);
+  if (el.clearExerciseForm) el.clearExerciseForm.addEventListener("click", clearExerciseForm);
+  if (el.exportConfig) el.exportConfig.addEventListener("click", exportAppConfig);
+  if (el.importConfigButton) el.importConfigButton.addEventListener("click", () => el.importConfigFile.click());
+  if (el.importConfigFile) el.importConfigFile.addEventListener("change", importAppConfig);
+  if (el.resetConfig) el.resetConfig.addEventListener("click", resetAppConfig);
 }
 
 function populatePlayerSelects() {
   [el.sessionPlayer, el.profilePlayer].forEach((select) => {
+    const current = select.value;
+    select.innerHTML = '<option value="">Välj spelare</option>';
     players.forEach((player) => {
       const option = document.createElement("option");
       option.value = player;
       option.textContent = player;
       select.append(option);
     });
+    if (players.includes(current)) select.value = current;
   });
 }
 
@@ -238,11 +408,12 @@ function restoreLastPlayer() {
 }
 
 function renderDailyMission() {
+  const fullPottText = `Kör alla ${exercises.length} övningar för Full pott och ett rejält kliv på topplistan.`;
   const missions = [
     "Välj minst tre övningar och jaga bonusen Bra pass.",
     "Kombinera Skridskohopp och Försvarssteg för att bli Försvarsgeneral.",
     "Satsa på hoppstyrka: två hoppövningar låter dig låsa upp Jump Master.",
-    "Kör alla nio övningar för Full pott och ett rejält kliv på topplistan.",
+    fullPottText,
     "Avsluta med armhävningar och situps för en starkare handbollskropp.",
     "Ta en löprunda på minst 15 minuter och bygg sommarkondition.",
     "Kort och smart slår långt och aldrig: välj en övning och håll rutinen."
@@ -254,6 +425,7 @@ function renderDailyMission() {
 }
 
 function renderExercises() {
+  if (el.exerciseChoiceHeading) el.exerciseChoiceHeading.textContent = `Välj 1-${exercises.length} övningar`;
   el.exerciseGrid.innerHTML = "";
   exercises.forEach((exercise) => {
     const button = document.createElement("button");
@@ -510,15 +682,16 @@ function renderAllViews() {
 
 function renderPassDashboard() {
   const teamScore = getTeamScore();
-  const progress = Math.min(100, Math.round((teamScore / TEAM_GOAL) * 100));
+  const teamGoal = getTeamGoal();
+  const progress = Math.min(100, Math.round((teamScore / teamGoal) * 100));
   const weeklyWinner = state.weeklyLeaderboard[0] || state.leaderboard[0];
 
   if (el.passTeamGoalText) el.passTeamGoalText.textContent = `${progress}%`;
   if (el.passTeamGoalProgress) el.passTeamGoalProgress.style.width = `${progress}%`;
   if (el.passTeamScoreLine) {
-    el.passTeamScoreLine.innerHTML = `<strong>${formatNumber(teamScore)}</strong> / ${formatNumber(TEAM_GOAL)} poäng`;
+    el.passTeamScoreLine.innerHTML = `<strong>${formatNumber(teamScore)}</strong> / ${formatNumber(teamGoal)} poäng`;
   }
-  if (el.sideTeamScore) el.sideTeamScore.textContent = `${formatNumber(teamScore)} / ${formatNumber(TEAM_GOAL)} poäng`;
+  if (el.sideTeamScore) el.sideTeamScore.textContent = `${formatNumber(teamScore)} / ${formatNumber(teamGoal)} poäng`;
   if (el.sideTeamGoalText) el.sideTeamGoalText.textContent = `${progress}%`;
   if (el.sideTeamGoalProgress) el.sideTeamGoalProgress.style.width = `${progress}%`;
 
@@ -555,7 +728,8 @@ function renderPassDashboard() {
 
 function renderLeaderboardView() {
   const teamScore = getTeamScore();
-  const progress = Math.min(100, Math.round((teamScore / TEAM_GOAL) * 100));
+  const teamGoal = getTeamGoal();
+  const progress = Math.min(100, Math.round((teamScore / teamGoal) * 100));
   const weeklyWinner = state.weeklyLeaderboard[0] || state.leaderboard[0];
 
   el.heroTeamScore.textContent = formatNumber(teamScore);
@@ -666,6 +840,303 @@ function renderCoachView() {
     ? zeroScore.map((player) => `<span class="compact-pill">${player}</span>`).join("")
     : '<p class="empty-state">Alla spelare har registrerad poäng.</p>';
   el.coachRecentSessions.innerHTML = renderSessionRows(getLocalSessions().slice(0, 8));
+  if (el.exerciseUsageList) el.exerciseUsageList.innerHTML = renderExerciseUsage();
+  renderAdminPanel();
+}
+
+function renderExerciseUsage() {
+  const usage = getExerciseUsage();
+  if (!usage.length) {
+    return '<p class="empty-state">Ingen lokal övningsstatistik ännu.</p>';
+  }
+  const max = Math.max(...usage.map((item) => item.count), 1);
+  return usage.map((item) => `
+    <div class="usage-row">
+      <div>
+        <strong>${escapeHtml(item.name)}</strong>
+        <span>${item.count} gånger</span>
+      </div>
+      <div class="usage-track" aria-label="${escapeHtml(item.name)} använd ${item.count} gånger">
+        <span style="width:${Math.round((item.count / max) * 100)}%"></span>
+      </div>
+    </div>
+  `).join("");
+}
+
+function getExerciseUsage() {
+  const counts = new Map(exercises.map((exercise) => [exercise.name, 0]));
+  getLocalSessions().forEach((session) => {
+    normalizeSessionExercises(session).forEach((exerciseName) => {
+      counts.set(exerciseName, (counts.get(exerciseName) || 0) + 1);
+    });
+  });
+  return [...counts.entries()]
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name, "sv"));
+}
+
+async function unlockAdmin() {
+  const existingHash = localStorage.getItem(STORAGE_KEYS.adminPinHash);
+  if (!existingHash) {
+    const pin = window.prompt("Skapa en admin-PIN för den här enheten:");
+    if (!pin || pin.length < 4) {
+      setAdminStatus("PIN behöver vara minst 4 tecken.");
+      return;
+    }
+    const confirmPin = window.prompt("Upprepa admin-PIN:");
+    if (pin !== confirmPin) {
+      setAdminStatus("PIN matchade inte. Försök igen.");
+      return;
+    }
+    localStorage.setItem(STORAGE_KEYS.adminPinHash, await hashPin(pin));
+    state.adminUnlocked = true;
+    setAdminStatus("Admin är upplåst på den här enheten.");
+    renderAdminPanel();
+    return;
+  }
+
+  const pin = window.prompt("Ange admin-PIN:");
+  if (!pin) return;
+  if (await hashPin(pin) === existingHash) {
+    state.adminUnlocked = true;
+    setAdminStatus("Admin är upplåst på den här enheten.");
+  } else {
+    setAdminStatus("Fel PIN.");
+  }
+  renderAdminPanel();
+}
+
+function renderAdminPanel() {
+  if (!el.adminPanel) return;
+  el.adminPanel.hidden = !state.adminUnlocked;
+  if (el.adminUnlock) el.adminUnlock.textContent = state.adminUnlocked ? "Upplåst" : "Lås upp";
+  if (!state.adminUnlocked) return;
+  fillAdminForms();
+  renderAdminPlayerList();
+  renderAdminExerciseList();
+}
+
+function fillAdminForms() {
+  const brand = appConfig.brand;
+  setValue(el.adminClubName, brand.clubName);
+  setValue(el.adminTeamName, brand.teamName);
+  setValue(el.adminAppName, brand.appName);
+  setValue(el.adminTagline, brand.tagline);
+  setValue(el.adminThemeColor, brand.primaryColor);
+  setValue(el.adminThemeDark, brand.darkColor);
+  setValue(el.adminTeamGoal, brand.teamGoal);
+  setValue(el.adminLogoUrl, brand.logoUrl);
+}
+
+function saveBrandSettings(event) {
+  event.preventDefault();
+  appConfig.brand = {
+    appName: getInputValue(el.adminAppName) || DEFAULT_BRAND.appName,
+    clubName: getInputValue(el.adminClubName) || DEFAULT_BRAND.clubName,
+    teamName: getInputValue(el.adminTeamName) || DEFAULT_BRAND.teamName,
+    tagline: getInputValue(el.adminTagline) || DEFAULT_BRAND.tagline,
+    primaryColor: normalizeHexColor(getInputValue(el.adminThemeColor), DEFAULT_BRAND.primaryColor),
+    darkColor: normalizeHexColor(getInputValue(el.adminThemeDark), DEFAULT_BRAND.darkColor),
+    logoUrl: getInputValue(el.adminLogoUrl) || DEFAULT_BRAND.logoUrl,
+    teamGoal: Math.max(1000, Number(el.adminTeamGoal.value) || DEFAULT_TEAM_GOAL)
+  };
+  persistAppConfig();
+  applyBranding();
+  renderAllViews();
+  setAdminStatus("Site-valen är sparade lokalt.");
+}
+
+function applyClubPreset() {
+  const preset = CLUB_PRESETS[el.adminClubPreset.value];
+  if (!preset) return;
+  setValue(el.adminClubName, preset.clubName);
+  setValue(el.adminThemeColor, preset.primaryColor);
+  setValue(el.adminThemeDark, preset.darkColor);
+  setValue(el.adminLogoUrl, preset.logoUrl);
+}
+
+function handleLogoUpload(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    setValue(el.adminLogoUrl, String(reader.result || ""));
+    setAdminStatus("Loggan är inläst. Klicka på Spara site för att använda den.");
+  });
+  reader.readAsDataURL(file);
+}
+
+function addAdminPlayer(event) {
+  event.preventDefault();
+  const playerName = getInputValue(el.adminPlayerName);
+  if (!playerName) return;
+  if (!players.includes(playerName)) {
+    players.push(playerName);
+    persistAppConfig();
+    refreshConfigDrivenUi();
+    setAdminStatus(`${playerName} är tillagd.`);
+  }
+  el.adminPlayerName.value = "";
+}
+
+function renderAdminPlayerList() {
+  if (!el.adminPlayerList) return;
+  el.adminPlayerList.innerHTML = players.map((player) => `
+    <div class="admin-list-row">
+      <span>${escapeHtml(player)}</span>
+      <button class="small-action" type="button" data-remove-player="${escapeHtml(player)}">Ta bort</button>
+    </div>
+  `).join("");
+  el.adminPlayerList.querySelectorAll("[data-remove-player]").forEach((button) => {
+    button.addEventListener("click", () => removeAdminPlayer(button.dataset.removePlayer));
+  });
+}
+
+function removeAdminPlayer(playerName) {
+  if (!window.confirm(`Ta bort ${playerName} från spelarlistan?`)) return;
+  players = players.filter((player) => player !== playerName);
+  if (el.sessionPlayer.value === playerName) el.sessionPlayer.value = "";
+  if (el.profilePlayer.value === playerName) el.profilePlayer.value = "";
+  persistAppConfig();
+  refreshConfigDrivenUi();
+  setAdminStatus(`${playerName} är borttagen lokalt.`);
+}
+
+function saveAdminExercise(event) {
+  event.preventDefault();
+  const name = getInputValue(el.adminExerciseName);
+  if (!name) {
+    setAdminStatus("Övningen behöver ett namn.");
+    return;
+  }
+  const existingId = getInputValue(el.adminExerciseId);
+  const exercise = {
+    id: existingId || uniqueExerciseId(name),
+    name,
+    points: Math.max(1, Number(el.adminExercisePoints.value) || 10),
+    category: getInputValue(el.adminExerciseCategory) || "Träning",
+    reps: getInputValue(el.adminExerciseReps) || "Valfritt upplägg",
+    description: getInputValue(el.adminExerciseDescription) || "Beskriv övningen i adminläget.",
+    bonusTags: getSelectedBonusTags()
+  };
+
+  const index = exercises.findIndex((item) => item.id === exercise.id);
+  if (index >= 0) {
+    exercises[index] = exercise;
+  } else {
+    exercises.push(exercise);
+  }
+  persistAppConfig();
+  clearExerciseForm();
+  refreshConfigDrivenUi();
+  setAdminStatus(`${exercise.name} är sparad.`);
+}
+
+function renderAdminExerciseList() {
+  if (!el.adminExerciseList) return;
+  el.adminExerciseList.innerHTML = exercises.map((exercise) => `
+    <div class="admin-list-row admin-list-row--stacked">
+      <div>
+        <strong>${escapeHtml(exercise.name)}</strong>
+        <span>${escapeHtml(exercise.category)} · ${exercise.points} p · ${escapeHtml(exercise.reps)}</span>
+      </div>
+      <div class="admin-actions">
+        <button class="small-action" type="button" data-edit-exercise="${exercise.id}">Ändra</button>
+        <button class="small-action" type="button" data-remove-exercise="${exercise.id}">Ta bort</button>
+      </div>
+    </div>
+  `).join("");
+  el.adminExerciseList.querySelectorAll("[data-edit-exercise]").forEach((button) => {
+    button.addEventListener("click", () => editAdminExercise(button.dataset.editExercise));
+  });
+  el.adminExerciseList.querySelectorAll("[data-remove-exercise]").forEach((button) => {
+    button.addEventListener("click", () => removeAdminExercise(button.dataset.removeExercise));
+  });
+}
+
+function editAdminExercise(exerciseId) {
+  const exercise = exercises.find((item) => item.id === exerciseId);
+  if (!exercise) return;
+  setValue(el.adminExerciseId, exercise.id);
+  setValue(el.adminExerciseName, exercise.name);
+  setValue(el.adminExerciseCategory, exercise.category);
+  setValue(el.adminExercisePoints, exercise.points);
+  setValue(el.adminExerciseReps, exercise.reps);
+  setValue(el.adminExerciseDescription, exercise.description);
+  document.querySelectorAll('[name="bonusTag"]').forEach((input) => {
+    input.checked = exercise.bonusTags.includes(input.value);
+  });
+  el.adminExerciseName.focus();
+}
+
+function removeAdminExercise(exerciseId) {
+  const exercise = exercises.find((item) => item.id === exerciseId);
+  if (!exercise || !window.confirm(`Ta bort övningen ${exercise.name}?`)) return;
+  exercises = exercises.filter((item) => item.id !== exerciseId);
+  state.selectedExercises.delete(exerciseId);
+  persistAppConfig();
+  refreshConfigDrivenUi();
+  setAdminStatus(`${exercise.name} är borttagen lokalt.`);
+}
+
+function clearExerciseForm() {
+  el.exerciseForm.reset();
+  el.adminExerciseId.value = "";
+}
+
+function exportAppConfig() {
+  persistAppConfig();
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    version: 1,
+    config: appConfig
+  };
+  downloadText(
+    `${getConfigSlug()}-sommarjakten-config.json`,
+    JSON.stringify(payload, null, 2),
+    "application/json;charset=utf-8"
+  );
+  setAdminStatus("Konfigurationen är exporterad.");
+}
+
+function importAppConfig(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.addEventListener("load", () => {
+    try {
+      const parsed = JSON.parse(String(reader.result));
+      appConfig = mergeConfig(parsed.config || parsed);
+      players = normalizePlayers(appConfig.players);
+      exercises = normalizeExercises(appConfig.exercises);
+      persistAppConfig();
+      refreshConfigDrivenUi();
+      setAdminStatus("Konfigurationen är importerad.");
+    } catch (error) {
+      setAdminStatus("Kunde inte läsa JSON-filen.");
+    } finally {
+      el.importConfigFile.value = "";
+    }
+  });
+  reader.readAsText(file);
+}
+
+function resetAppConfig() {
+  if (!window.confirm("Återställ klubb, spelare och övningar till standard?")) return;
+  localStorage.removeItem(STORAGE_KEYS.appConfig);
+  loadAppConfig();
+  refreshConfigDrivenUi();
+  setAdminStatus("Standardkonfigurationen är återställd.");
+}
+
+function refreshConfigDrivenUi() {
+  applyBranding();
+  populatePlayerSelects();
+  restoreLastPlayer();
+  renderDailyMission();
+  renderExercises();
+  updateSessionSummary();
+  renderAllViews();
 }
 
 function renderSessionRows(sessions) {
@@ -737,7 +1208,7 @@ function getBadgeColor(badge, index) {
     "Full pott": "#f25216",
     "Summer Hero": "#7b818a",
     Legend: "#151515",
-    "Bra pass": "#e30613",
+    "Bra pass": appConfig.brand.primaryColor,
     "Stort pass": "#f7b731"
   };
   return colors[badge] || ["#6d35d8", "#0573d8", "#f25216", "#0b7b2a", "#7b818a"][index % 5];
@@ -822,6 +1293,7 @@ function getLocalStreak(sessions) {
 function renderDevelopmentChart(playerName) {
   const days = [];
   const now = new Date();
+  const lineColor = appConfig.brand.primaryColor;
   const sessions = getLocalSessions().filter((session) => session.playerName === playerName);
 
   for (let index = 6; index >= 0; index -= 1) {
@@ -851,11 +1323,11 @@ function renderDevelopmentChart(playerName) {
         <line x1="16" y1="72" x2="292" y2="72"></line>
         <line x1="16" y1="118" x2="292" y2="118"></line>
       </g>
-      <polyline points="${points}" fill="none" stroke="#e30613" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></polyline>
+      <polyline points="${points}" fill="none" stroke="${lineColor}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></polyline>
       ${days.map((day, index) => {
         const x = 16 + index * 46;
         const y = 118 - (day.score / maxScore) * 92;
-        return `<circle cx="${x}" cy="${y}" r="5" fill="#e30613"></circle><text x="${x}" y="144" text-anchor="middle" font-size="11" fill="#676a72">${day.label}</text>`;
+        return `<circle cx="${x}" cy="${y}" r="5" fill="${lineColor}"></circle><text x="${x}" y="144" text-anchor="middle" font-size="11" fill="#676a72">${day.label}</text>`;
       }).join("")}
     </svg>
   `;
@@ -863,7 +1335,7 @@ function renderDevelopmentChart(playerName) {
 
 function burstConfetti() {
   const layer = document.getElementById("confettiLayer");
-  const colors = ["#e30613", "#ffffff", "#f7b731", "#151515"];
+  const colors = [appConfig.brand.primaryColor, "#ffffff", "#f7b731", "#151515"];
   layer.innerHTML = "";
 
   for (let i = 0; i < 34; i += 1) {
@@ -911,6 +1383,28 @@ function csvEscape(value) {
   return `"${String(value ?? "").replaceAll('"', '""')}"`;
 }
 
+function normalizePlayers(value) {
+  if (!Array.isArray(value)) return [];
+  return uniqueList(value
+    .map((player) => String(player || "").trim())
+    .filter(Boolean));
+}
+
+function normalizeExercises(value) {
+  if (!Array.isArray(value)) return [];
+  return value
+    .map((exercise) => ({
+      id: String(exercise.id || uniqueExerciseId(exercise.name || "övning")).trim(),
+      name: String(exercise.name || "").trim(),
+      points: Math.max(1, Number(exercise.points) || 10),
+      category: String(exercise.category || "Träning").trim(),
+      reps: String(exercise.reps || "Valfritt upplägg").trim(),
+      description: String(exercise.description || "Beskriv övningen i adminläget.").trim(),
+      bonusTags: Array.isArray(exercise.bonusTags) ? exercise.bonusTags.filter(Boolean) : []
+    }))
+    .filter((exercise) => exercise.name);
+}
+
 function normalizeSessionExercises(session) {
   return Array.isArray(session.exercises) ? session.exercises : [];
 }
@@ -927,6 +1421,80 @@ function escapeHtml(value) {
 function getIsoDateKey(value) {
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? "" : date.toISOString().slice(0, 10);
+}
+
+function setAdminStatus(message) {
+  if (el.adminStatus) el.adminStatus.textContent = message;
+}
+
+async function hashPin(pin) {
+  if (window.crypto && window.crypto.subtle) {
+    const data = new TextEncoder().encode(`sommarjakten-admin:${pin}`);
+    const digest = await window.crypto.subtle.digest("SHA-256", data);
+    return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+  return btoa(unescape(encodeURIComponent(`sommarjakten-admin:${pin}`)));
+}
+
+function setValue(input, value) {
+  if (input) input.value = value ?? "";
+}
+
+function getInputValue(input) {
+  return input ? input.value.trim() : "";
+}
+
+function getSelectedBonusTags() {
+  return [...document.querySelectorAll('[name="bonusTag"]:checked')].map((input) => input.value);
+}
+
+function uniqueExerciseId(name) {
+  const base = slugify(name) || `exercise-${Date.now()}`;
+  let candidate = base;
+  let suffix = 2;
+  while (exercises.some((exercise) => exercise.id === candidate)) {
+    candidate = `${base}-${suffix}`;
+    suffix += 1;
+  }
+  return candidate;
+}
+
+function slugify(value) {
+  return String(value || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function normalizeHexColor(value, fallback) {
+  return /^#[0-9a-f]{6}$/i.test(value) ? value : fallback;
+}
+
+function hexToRgba(hex, alpha) {
+  const safeHex = normalizeHexColor(hex, DEFAULT_BRAND.primaryColor);
+  const value = safeHex.slice(1);
+  const red = parseInt(value.slice(0, 2), 16);
+  const green = parseInt(value.slice(2, 4), 16);
+  const blue = parseInt(value.slice(4, 6), 16);
+  return `rgba(${red}, ${green}, ${blue}, ${alpha})`;
+}
+
+function getConfigSlug() {
+  return slugify(`${appConfig.brand.clubName}-${appConfig.brand.teamName}`) || "sommarjakten";
+}
+
+function downloadText(filename, content, type) {
+  const blob = new Blob([content], { type });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
 }
 
 function fetchWithTimeout(url, options = {}) {

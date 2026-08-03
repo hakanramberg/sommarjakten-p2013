@@ -18,10 +18,10 @@
   <div class="app-shell">
     <header class="hero">
       <div class="hero__brand">
-        <img class="hero__logo" src="assets/hk-ankaret-logo.png" alt="HK Ankaret">
+        <img class="hero__logo" id="clubLogo" src="assets/hk-ankaret-logo.png" alt="HK Ankaret">
         <div>
-          <p class="eyebrow">HK Ankaret P2013</p>
-          <h1>Sommarjakten</h1>
+          <p class="eyebrow" id="brandEyebrow">HK Ankaret P2013</p>
+          <h1 id="appTitle">Sommarjakten</h1>
         </div>
       </div>
       <div class="hero__score">
@@ -81,7 +81,7 @@
                 <div class="section-heading section-heading--tight">
                   <div>
                     <p class="step-label">2. Välj övningar</p>
-                    <h2>Välj 1-9 övningar</h2>
+                    <h2 id="exerciseChoiceHeading">Välj 1-9 övningar</h2>
                   </div>
                   <span id="selectedExerciseCount">0 valda</span>
                 </div>
@@ -121,7 +121,7 @@
               <div class="section-heading section-heading--tight">
                 <div>
                   <p class="section-kicker">Lagets mål</p>
-                  <h2>20 000 lagpoäng</h2>
+                  <h2 id="passTeamGoalHeading">20 000 lagpoäng</h2>
                 </div>
                 <strong id="passTeamGoalText">0%</strong>
               </div>
@@ -212,7 +212,7 @@
           <div class="goal-header">
             <div>
               <p class="section-kicker">Lagets mål</p>
-              <h2>20 000 poäng</h2>
+              <h2 id="leaderboardTeamGoalHeading">20 000 poäng</h2>
             </div>
             <strong id="teamGoalText">0%</strong>
           </div>
@@ -300,6 +300,164 @@
             </div>
           </div>
           <div id="coachRecentSessions" class="session-list"></div>
+        </div>
+
+        <div class="panel">
+          <div class="section-heading section-heading--tight">
+            <div>
+              <p class="section-kicker">Övningar</p>
+              <h2>Vad används mest?</h2>
+            </div>
+          </div>
+          <div id="exerciseUsageList" class="usage-list"></div>
+        </div>
+
+        <div class="panel admin-entry">
+          <div class="section-heading section-heading--tight">
+            <div>
+              <p class="section-kicker">Admin</p>
+              <h2>Administrationsläge</h2>
+            </div>
+            <button class="small-action" type="button" id="adminUnlock">Lås upp</button>
+          </div>
+          <p class="row-subtitle" id="adminStatus">Admin är låst på den här enheten.</p>
+        </div>
+
+        <div class="panel admin-panel" id="adminPanel" hidden>
+          <div class="section-heading section-heading--tight">
+            <div>
+              <p class="section-kicker">Site</p>
+              <h2>Klubb, lag och tema</h2>
+            </div>
+          </div>
+
+          <form class="admin-form" id="brandForm">
+            <div class="admin-grid">
+              <div class="field">
+                <label for="adminClubName">Klubb</label>
+                <input id="adminClubName" type="text" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="adminTeamName">Lag</label>
+                <input id="adminTeamName" type="text" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="adminAppName">Appnamn</label>
+                <input id="adminAppName" type="text" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="adminTagline">Tagline</label>
+                <input id="adminTagline" type="text" autocomplete="off">
+              </div>
+              <div class="field">
+                <label for="adminThemeColor">Primär färg</label>
+                <input id="adminThemeColor" type="color">
+              </div>
+              <div class="field">
+                <label for="adminThemeDark">Mörk accent</label>
+                <input id="adminThemeDark" type="color">
+              </div>
+              <div class="field">
+                <label for="adminTeamGoal">Lagets mål</label>
+                <input id="adminTeamGoal" type="number" min="1000" step="500">
+              </div>
+              <div class="field">
+                <label for="adminClubPreset">Snabbmall</label>
+                <select id="adminClubPreset">
+                  <option value="">Välj mall</option>
+                  <option value="ankaret">HK Ankaret</option>
+                  <option value="malmo">HK Malmö</option>
+                  <option value="lugi">Lugi HF</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="adminLogoUrl">Logga, bildlänk eller data-URL</label>
+              <input id="adminLogoUrl" type="text" placeholder="assets/logo.png eller https://...">
+            </div>
+            <div class="field">
+              <label for="adminLogoFile">Ladda upp logga</label>
+              <input id="adminLogoFile" type="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+            </div>
+            <div class="admin-actions">
+              <button class="primary-action" type="submit">Spara site</button>
+              <button class="small-action" type="button" id="resetConfig">Återställ standard</button>
+            </div>
+          </form>
+
+          <div class="admin-section">
+            <div class="section-heading section-heading--tight">
+              <div>
+                <p class="section-kicker">Spelare</p>
+                <h2>Hantera spelarlista</h2>
+              </div>
+            </div>
+            <form class="inline-admin-form" id="playerForm">
+              <input id="adminPlayerName" type="text" placeholder="Namn på spelare" autocomplete="off">
+              <button class="small-action" type="submit">Lägg till</button>
+            </form>
+            <div id="adminPlayerList" class="admin-list"></div>
+          </div>
+
+          <div class="admin-section">
+            <div class="section-heading section-heading--tight">
+              <div>
+                <p class="section-kicker">Övningar</p>
+                <h2>Lägg till eller ändra</h2>
+              </div>
+            </div>
+            <form class="admin-form" id="exerciseForm">
+              <input id="adminExerciseId" type="hidden">
+              <div class="admin-grid">
+                <div class="field">
+                  <label for="adminExerciseName">Namn</label>
+                  <input id="adminExerciseName" type="text" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="adminExerciseCategory">Kategori</label>
+                  <input id="adminExerciseCategory" type="text" autocomplete="off">
+                </div>
+                <div class="field">
+                  <label for="adminExercisePoints">Poäng</label>
+                  <input id="adminExercisePoints" type="number" min="1" step="1">
+                </div>
+                <div class="field">
+                  <label for="adminExerciseReps">Set/repetitioner</label>
+                  <input id="adminExerciseReps" type="text" autocomplete="off">
+                </div>
+              </div>
+              <div class="field">
+                <label for="adminExerciseDescription">Beskrivning</label>
+                <textarea id="adminExerciseDescription" maxlength="320"></textarea>
+              </div>
+              <div class="bonus-options" aria-label="Bonusgrupper">
+                <label><input type="checkbox" value="defense" name="bonusTag"> Försvar/sidled</label>
+                <label><input type="checkbox" value="jump" name="bonusTag"> Hopp/spänst</label>
+                <label><input type="checkbox" value="speed" name="bonusTag"> Snabbhet/kondition</label>
+                <label><input type="checkbox" value="strength" name="bonusTag"> Styrka/bål</label>
+              </div>
+              <div class="admin-actions">
+                <button class="primary-action" type="submit">Spara övning</button>
+                <button class="small-action" type="button" id="clearExerciseForm">Rensa</button>
+              </div>
+            </form>
+            <div id="adminExerciseList" class="admin-list"></div>
+          </div>
+
+          <div class="admin-section">
+            <div class="section-heading section-heading--tight">
+              <div>
+                <p class="section-kicker">Konfiguration</p>
+                <h2>Export och import</h2>
+              </div>
+            </div>
+            <div class="admin-actions">
+              <button class="small-action" type="button" id="exportConfig">Exportera JSON</button>
+              <button class="small-action" type="button" id="importConfigButton">Importera JSON</button>
+              <input id="importConfigFile" type="file" accept="application/json,.json" hidden>
+            </div>
+            <p class="row-subtitle">Exporten kan användas som startpunkt för en ny site/branch för ett annat lag eller en annan klubb.</p>
+          </div>
         </div>
       </section>
     </main>
