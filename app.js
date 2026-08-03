@@ -207,6 +207,7 @@ function mergeConfig(stored) {
 }
 
 function persistAppConfig() {
+  players = normalizePlayers(players);
   appConfig.players = [...players];
   appConfig.exercises = cloneConfigValue(exercises);
   localStorage.setItem(STORAGE_KEYS.appConfig, JSON.stringify(appConfig));
@@ -1078,7 +1079,7 @@ function addAdminPlayer(event) {
   const playerName = getInputValue(el.adminPlayerName);
   if (!playerName) return;
   if (!players.includes(playerName)) {
-    players.push(playerName);
+    players = normalizePlayers([...players, playerName]);
     persistAppConfig();
     refreshConfigDrivenUi();
     setAdminStatus(`${playerName} är tillagd.`);
@@ -1494,7 +1495,8 @@ function normalizePlayers(value) {
   if (!Array.isArray(value)) return [];
   return uniqueList(value
     .map((player) => String(player || "").trim())
-    .filter(Boolean));
+    .filter(Boolean))
+    .sort((a, b) => a.localeCompare(b, "sv", { sensitivity: "base" }));
 }
 
 function normalizeExercises(value) {
