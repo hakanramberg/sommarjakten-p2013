@@ -14,7 +14,6 @@ const players = [
   "Alexander Ramberg",
   "Alvar Wetterstedt",
   "August Flodell",
-  "Carl Lundin",
   "Carl Tiensuu",
   "Charlie Lundqvist",
   "Erik Andersson",
@@ -32,6 +31,10 @@ const players = [
   "Vidar Haraldsson",
   "Wilhelm Nelson"
 ];
+
+// Keep historical names in players so past points remain visible.
+const retiredSessionPlayers = new Set(["Love Slorafoss", "Oscar Lind", "Kasper Karlsson"]);
+const sessionPlayers = players.filter((player) => !retiredSessionPlayers.has(player));
 
 const exercises = [
   {
@@ -220,7 +223,8 @@ function wireEvents() {
 
 function populatePlayerSelects() {
   [el.sessionPlayer, el.profilePlayer].forEach((select) => {
-    players.forEach((player) => {
+    const choices = select === el.sessionPlayer ? sessionPlayers : players;
+    choices.forEach((player) => {
       const option = document.createElement("option");
       option.value = player;
       option.textContent = player;
@@ -232,7 +236,7 @@ function populatePlayerSelects() {
 function restoreLastPlayer() {
   const lastPlayer = localStorage.getItem(STORAGE_KEYS.lastPlayer);
   if (players.includes(lastPlayer)) {
-    el.sessionPlayer.value = lastPlayer;
+    if (sessionPlayers.includes(lastPlayer)) el.sessionPlayer.value = lastPlayer;
     el.profilePlayer.value = lastPlayer;
   }
 }
@@ -366,8 +370,8 @@ async function saveSession(event) {
   const notes = el.sessionNotes.value.trim();
   const result = calculateSession();
 
-  if (!playerName) {
-    el.saveStatus.textContent = "Välj spelare innan du sparar.";
+  if (!sessionPlayers.includes(playerName)) {
+    el.saveStatus.textContent = "Välj en aktiv spelare innan du sparar.";
     el.sessionPlayer.focus();
     return;
   }
