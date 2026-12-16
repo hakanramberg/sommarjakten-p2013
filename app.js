@@ -342,6 +342,7 @@ function updateSessionSummary() {
     : '<span class="compact-pill">Inga bonusbadges ännu</span>';
 }
 
+let p13Season=null, p13SeasonSeen=false, p13PendingPass=null;
 async function saveSession(event) {
   event.preventDefault();
   const playerName = el.sessionPlayer.value;
@@ -370,9 +371,26 @@ async function saveSession(event) {
   };
 
   setSaving(true);
-  saveLocalSession(payload);
-
   try {
+    await loadLeaderboard();
+    if(p13SeasonSeen){
+      if(!p13Season||p13Season.state!=="open")throw new Error("Sommarjakten är avslutad eller kunde inte nås. Passet skickades inte.");
+      if(p13PendingPass&&p13PendingPass.round!==p13Season.round){
+        p13PendingPass=null;
+        throw new Error("Omgången har ändrats. Kontrollera passet innan du sparar igen.");
+      }
+      if(!p13PendingPass)p13PendingPass={...payload,round:p13Season.round,requestId:crypto.randomUUID()};
+      const response=await fetchWithTimeout(APPS_SCRIPT_URL,{method:"POST",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(p13PendingPass)});
+      const ack=await response.json();
+      if(!response.ok||ack.ok!==true||ack.round!==p13PendingPass.round){
+        if(["season-closed","wrong-season","invalid-pass","invalid-pass-id"].includes(ack.error))p13PendingPass=null;
+        throw new Error("Passet kunde inte bekräftas. Kontrollera omgången innan du försöker igen.");
+      }
+      try{saveLocalSession(p13PendingPass);}catch{}
+      p13PendingPass=null;
+      el.saveStatus.textContent="Passet är sparat i den aktuella omgången.";
+    }else{
+    saveLocalSession(payload);
     await fetchWithTimeout(APPS_SCRIPT_URL, {
       method: "POST",
       mode: "no-cors",
@@ -382,8 +400,10 @@ async function saveSession(event) {
       body: JSON.stringify(payload)
     });
     el.saveStatus.textContent = "Passet är sparat lokalt och skickat till Google Sheets. Topplistan uppdateras när Google Sheets har tagit emot det.";
+    }
   } catch (error) {
-    el.saveStatus.textContent = "Kunde inte nå Google Sheets. Passet finns sparat lokalt på den här enheten.";
+    el.saveStatus.textContent = p13SeasonSeen ? (error.message||"Passet kunde inte bekräftas.") : "Kunde inte nå Google Sheets. Passet finns sparat lokalt på den här enheten.";
+    if(p13SeasonSeen)return;
   } finally {
     setSaving(false);
   }
@@ -403,17 +423,19 @@ function setSaving(isSaving) {
 }
 
 function saveLocalSession(session) {
-  const sessions = getLocalSessions();
+  const sessions = readJson(STORAGE_KEYS.latestSessions, []);
+  if(session.requestId&&sessions.some(x=>x.requestId===session.requestId))return;
   sessions.unshift(session);
   localStorage.setItem(STORAGE_KEYS.latestSessions, JSON.stringify(sessions.slice(0, 80)));
 }
 
 function getLocalSessions() {
   const sessions = readJson(STORAGE_KEYS.latestSessions, []);
-  return Array.isArray(sessions) ? sessions : [];
+  return Array.isArray(sessions) ? (p13Season? sessions.filter(x=>(x.round??1)===p13Season.round):sessions) : [];
 }
 
 async function loadLeaderboard() {
+  try{p13SeasonSeen||=localStorage.getItem("sommarjaktenP2013.seasonProtocol")==="1";}catch{}
   el.refreshLeaderboard.disabled = true;
   try {
     const response = await fetchWithTimeout(`${APPS_SCRIPT_URL}?t=${Date.now()}`, { cache: "no-store" });
@@ -423,6 +445,12 @@ async function loadLeaderboard() {
       throw new Error("Unexpected leaderboard response");
     }
 
+    if(data.protocol==="p13-season-v1"){
+      if(!Number.isSafeInteger(data.season?.round)||!["open","closed"].includes(data.season?.state))throw Error("Invalid season");
+      p13SeasonSeen=true;
+      p13Season=data.season;
+      try{localStorage.setItem("sommarjaktenP2013.seasonProtocol", "1");}catch{}
+    }else if(p13SeasonSeen)throw Error("Missing season");
     state.leaderboard = normalizeLeaderboard(data.leaderboard);
     state.weeklyLeaderboard = normalizeLeaderboard(data.weeklyLeaderboard || data.leaderboard);
     state.dataSource = "Google Sheets";
@@ -432,12 +460,14 @@ async function loadLeaderboard() {
       savedAt: new Date().toISOString()
     }));
   } catch (error) {
+    if(p13SeasonSeen)p13Season=null;
     const fallback = getFallbackLeaderboard();
     state.leaderboard = fallback.leaderboard;
     state.weeklyLeaderboard = fallback.weeklyLeaderboard.length ? fallback.weeklyLeaderboard : fallback.leaderboard;
     state.dataSource = fallback.source;
   } finally {
     el.refreshLeaderboard.disabled = false;
+    if(p13SeasonSeen&&p13Season?.state!=='open')el.saveStatus.textContent=p13Season?.state==='closed'?'Omgången är avslutad.':'Omgången kan inte kontrolleras just nu.';
     renderAllViews();
   }
 }
