@@ -516,9 +516,11 @@ function normalizeLeaderboard(rows) {
   return rows
     .map((row) => ({
       name: String(row.name || "").trim(),
-      score: Number(row.score) || 0
+      score: Number(row.score) || 0,
+      registeredIdentity: row.registeredIdentity === true
     }))
-    .filter((row) => knownHistoryPlayer(row.name))
+    .filter((row) => knownHistoryPlayer(row.name) ||
+      (row.registeredIdentity && /^[\p{L}\p{M}\p{N} .’'\-]{1,60}$/u.test(row.name)))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "sv"));
 }
 
