@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="assets/hk-ankaret-logo.png">
   <link rel="icon" href="assets/hk-ankaret-logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
   <div class="app-shell">
@@ -42,12 +42,6 @@
           <svg viewBox="0 0 24 24"><path d="M8 5h8v3a4 4 0 0 1-8 0V5Z"></path><path d="M8 7H4a4 4 0 0 0 4 4M16 7h4a4 4 0 0 1-4 4"></path><path d="M12 12v5M9 20h6M10 17h4"></path></svg>
         </span>
         <span>Topplista</span>
-      </button>
-      <button class="tab" type="button" data-view="playerView">
-        <span class="tab-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"></path><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>
-        </span>
-        <span>Spelare</span>
       </button>
     </nav>
 
@@ -227,39 +221,11 @@
         </div>
       </section>
 
-      <section class="view" id="playerView" aria-labelledby="playerTitle">
-        <div class="panel">
-          <div class="section-heading section-heading--tight">
-            <div>
-              <p class="section-kicker">Spelare</p>
-              <h2 id="playerTitle">Min status</h2>
-            </div>
-          </div>
-          <div class="field">
-            <label for="profilePlayer">Välj spelare</label>
-            <select id="profilePlayer">
-              <option value="">Välj spelare</option>
-            </select>
-          </div>
-        </div>
-
-        <div class="player-summary" id="playerSummary"></div>
-
-        <div class="panel">
-          <div class="section-heading section-heading--tight">
-            <div>
-              <p class="section-kicker">Historik</p>
-              <h2>Senaste lokala pass</h2>
-            </div>
-          </div>
-          <div id="playerRecentSessions" class="session-list"></div>
-        </div>
-      </section>
 
     </main>
   </div>
 
   <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
-  <script src="app.js?v=12" defer></script>
+  <script src="app.js?v=13" defer></script>
 </body>
 </html>

@@ -165,9 +165,6 @@ function cacheElements() {
     "passTeamGoalText",
     "passTeamScoreLine",
     "passWeeklySpotlight",
-    "profilePlayer",
-    "playerRecentSessions",
-    "playerSummary",
     "quickRegistration",
     "refreshLeaderboard",
     "saveStatus",
@@ -204,35 +201,24 @@ function wireEvents() {
     showView("passView");
     el.sessionPlayer.focus();
   });
-  el.profilePlayer.addEventListener("change", () => {
-    localStorage.setItem(STORAGE_KEYS.lastPlayer, el.profilePlayer.value);
-    renderPlayerView();
-  });
   el.sessionPlayer.addEventListener("change", () => {
     localStorage.setItem(STORAGE_KEYS.lastPlayer, el.sessionPlayer.value);
-    el.profilePlayer.value = el.sessionPlayer.value;
-    renderPlayerView();
+    renderPassProfile();
   });
 }
 
 function populatePlayerSelects() {
-  [el.sessionPlayer, el.profilePlayer].forEach((select) => {
-    const choices = select === el.sessionPlayer ? sessionPlayers : players;
-    choices.forEach((player) => {
-      const option = document.createElement("option");
-      option.value = player;
-      option.textContent = player;
-      select.append(option);
-    });
+  sessionPlayers.forEach((player) => {
+    const option = document.createElement("option");
+    option.value = player;
+    option.textContent = player;
+    el.sessionPlayer.append(option);
   });
 }
 
 function restoreLastPlayer() {
   const lastPlayer = localStorage.getItem(STORAGE_KEYS.lastPlayer);
-  if (players.includes(lastPlayer)) {
-    if (sessionPlayers.includes(lastPlayer)) el.sessionPlayer.value = lastPlayer;
-    el.profilePlayer.value = lastPlayer;
-  }
+  if (sessionPlayers.includes(lastPlayer)) el.sessionPlayer.value = lastPlayer;
 }
 
 function renderDailyMission() {
@@ -285,7 +271,6 @@ function showView(viewId) {
     view.classList.toggle("is-active", view.id === viewId);
   });
 
-  if (viewId === "playerView") renderPlayerView();
 }
 
 function toggleExercise(exerciseId) {
@@ -501,7 +486,7 @@ function buildLeaderboardFromSessions(sessions) {
 function renderAllViews() {
   renderPassDashboard();
   renderLeaderboardView();
-  renderPlayerView();
+  renderPassProfile();
 }
 
 function renderPassDashboard() {
@@ -577,40 +562,11 @@ function renderLeaderboardView() {
     : '<p class="empty-state">Ingen registrerad poäng ännu.</p>';
 }
 
-function renderPlayerView() {
-  const selectedPlayer = el.profilePlayer.value || el.sessionPlayer.value || players[0];
-  el.profilePlayer.value = selectedPlayer;
+function renderPassProfile() {
+  const selectedPlayer = el.sessionPlayer.value || sessionPlayers[0];
   const score = getPlayerScore(selectedPlayer);
   const level = getLevel(score);
-  const nextText = level.next
-    ? `${Math.max(0, level.next - score)} p till ${getLevel(level.next).name}`
-    : "Maxnivå uppnådd";
-  const progress = getLevelProgress(score, level);
-  const badges = getPlayerBadges(selectedPlayer, score);
-
-  el.playerSummary.innerHTML = `
-    <div class="player-score">
-      <div>
-        <strong>${score}</strong>
-        <span>totalpoäng</span>
-      </div>
-      <div class="level-chip">${level.name}</div>
-    </div>
-    <div>
-      <div class="progress-track" aria-label="Progress till nästa nivå">
-        <span style="width:${progress}%"></span>
-      </div>
-      <p class="row-subtitle">${nextText}</p>
-    </div>
-    <div class="badge-strip">
-      ${badges.length ? badges.map(renderBadgeChip).join("") : '<span class="compact-pill">Inga badges ännu</span>'}
-    </div>
-  `;
-
-  const sessions = getLocalSessions().filter((session) => session.playerName === selectedPlayer).slice(0, 5);
-  el.playerRecentSessions.innerHTML = renderSessionRows(sessions);
-
-  renderSideProfile(selectedPlayer, score, level, progress, badges);
+  renderSideProfile(selectedPlayer, score, level, getLevelProgress(score, level), getPlayerBadges(selectedPlayer, score));
 }
 
 function renderSideProfile(playerName, score, level, progress, badges) {
