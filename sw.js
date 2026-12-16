@@ -1,6 +1,6 @@
 const PREFIX = "sommarjakten-p2013-v";
-const CACHE = PREFIX + "11";
-const SHELL = ["./","./index.html","./styles.css","./app.js?v=11","./manifest.json","./assets/hk-ankaret-logo.png"];
+const CACHE = PREFIX + "12";
+const SHELL = ["./","./index.html","./styles.css?v=12","./app.js?v=12","./manifest.json","./assets/hk-ankaret-logo.png"];
 self.addEventListener("install", e => e.waitUntil((async () => {
   const cache=await caches.open(CACHE);
   await cache.addAll(SHELL.map(url=>new Request(new URL(url,self.registration.scope),{cache:"reload"})));

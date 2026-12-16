@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="assets/hk-ankaret-logo.png">
   <link rel="icon" href="assets/hk-ankaret-logo.png" type="image/png">
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <div class="app-shell">
@@ -48,12 +48,6 @@
           <svg viewBox="0 0 24 24"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"></path><path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path></svg>
         </span>
         <span>Spelare</span>
-      </button>
-      <button class="tab" type="button" data-view="coachView">
-        <span class="tab-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M7 4h10l2 3v13H5V7l2-3Z"></path><path d="M9 4v3h6V4M8.5 12h7M8.5 16h4"></path><path d="M16 15l1.5 1.5L21 13"></path></svg>
-        </span>
-        <span>Tränare</span>
       </button>
     </nav>
 
@@ -262,50 +256,10 @@
         </div>
       </section>
 
-      <section class="view" id="coachView" aria-labelledby="coachTitle">
-        <div class="section-heading">
-          <div>
-            <p class="section-kicker">Tränare</p>
-            <h2 id="coachTitle">Lagkoll</h2>
-          </div>
-          <button class="small-action" type="button" id="exportCsv">Export CSV</button>
-        </div>
-
-        <div class="coach-grid">
-          <div class="metric-card">
-            <span id="activePlayersCount">0</span>
-            <small>aktiva spelare</small>
-          </div>
-          <div class="metric-card">
-            <span id="coachTeamScore">0</span>
-            <small>lagpoäng</small>
-          </div>
-        </div>
-
-        <div class="panel">
-          <div class="section-heading section-heading--tight">
-            <div>
-              <p class="section-kicker">Uppföljning</p>
-              <h2>Utan registrerad poäng</h2>
-            </div>
-          </div>
-          <div id="zeroScorePlayers" class="compact-list"></div>
-        </div>
-
-        <div class="panel">
-          <div class="section-heading section-heading--tight">
-            <div>
-              <p class="section-kicker">Den här enheten</p>
-              <h2>Senaste lokala pass</h2>
-            </div>
-          </div>
-          <div id="coachRecentSessions" class="session-list"></div>
-        </div>
-      </section>
     </main>
   </div>
 
   <div class="confetti-layer" id="confettiLayer" aria-hidden="true"></div>
-  <script src="app.js?v=11" defer></script>
+  <script src="app.js?v=12" defer></script>
 </body>
 </html>

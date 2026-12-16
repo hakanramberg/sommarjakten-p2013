@@ -154,12 +154,8 @@ document.addEventListener("DOMContentLoaded", () => {
 
 function cacheElements() {
   [
-    "activePlayersCount",
-    "coachRecentSessions",
-    "coachTeamScore",
     "dailyMission",
     "exerciseGrid",
-    "exportCsv",
     "heroTeamScore",
     "leaderboardList",
     "leaderboardSource",
@@ -192,7 +188,6 @@ function cacheElements() {
     "teamGoalProgress",
     "teamGoalText",
     "weeklySpotlight",
-    "zeroScorePlayers"
   ].forEach((id) => {
     el[id] = document.getElementById(id);
   });
@@ -205,7 +200,6 @@ function wireEvents() {
 
   el.sessionForm.addEventListener("submit", saveSession);
   el.refreshLeaderboard.addEventListener("click", loadLeaderboard);
-  el.exportCsv.addEventListener("click", exportVisibleCsv);
   el.quickRegistration.addEventListener("click", () => {
     showView("passView");
     el.sessionPlayer.focus();
@@ -292,7 +286,6 @@ function showView(viewId) {
   });
 
   if (viewId === "playerView") renderPlayerView();
-  if (viewId === "coachView") renderCoachView();
 }
 
 function toggleExercise(exerciseId) {
@@ -509,7 +502,6 @@ function renderAllViews() {
   renderPassDashboard();
   renderLeaderboardView();
   renderPlayerView();
-  renderCoachView();
 }
 
 function renderPassDashboard() {
@@ -657,19 +649,6 @@ function renderSideProfile(playerName, score, level, progress, badges) {
   if (el.developmentChart) {
     el.developmentChart.innerHTML = renderDevelopmentChart(playerName);
   }
-}
-
-function renderCoachView() {
-  const teamScore = getTeamScore();
-  const playersWithScore = new Set(state.leaderboard.filter((row) => row.score > 0).map((row) => row.name));
-  const zeroScore = players.filter((player) => !playersWithScore.has(player));
-
-  el.activePlayersCount.textContent = playersWithScore.size;
-  el.coachTeamScore.textContent = formatNumber(teamScore);
-  el.zeroScorePlayers.innerHTML = zeroScore.length
-    ? zeroScore.map((player) => `<span class="compact-pill">${player}</span>`).join("")
-    : '<p class="empty-state">Alla spelare har registrerad poäng.</p>';
-  el.coachRecentSessions.innerHTML = renderSessionRows(getLocalSessions().slice(0, 8));
 }
 
 function renderSessionRows(sessions) {
@@ -883,36 +862,6 @@ function burstConfetti() {
   window.setTimeout(() => {
     layer.innerHTML = "";
   }, 1200);
-}
-
-function exportVisibleCsv() {
-  const rows = [
-    ["Sektion", "Namn", "Poang", "Detalj"],
-    ...state.leaderboard.map((row) => ["Total topplista", row.name, row.score, getLevel(row.score).name]),
-    ...players
-      .filter((player) => getPlayerScore(player) === 0)
-      .map((player) => ["Utan poäng", player, 0, ""]),
-    ...getLocalSessions().slice(0, 20).map((session) => [
-      "Lokalt pass",
-      session.playerName,
-      session.score,
-      `${formatDate(session.clientTimestamp)} | ${session.exercises.join(" + ")}`
-    ])
-  ];
-  const csv = rows.map((row) => row.map(csvEscape).join(",")).join("\n");
-  const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = `sommarjakten-p2013-${new Date().toISOString().slice(0, 10)}.csv`;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  URL.revokeObjectURL(url);
-}
-
-function csvEscape(value) {
-  return `"${String(value ?? "").replaceAll('"', '""')}"`;
 }
 
 function normalizeSessionExercises(session) {
