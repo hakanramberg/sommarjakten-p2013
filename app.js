@@ -33,7 +33,7 @@ const players = [
 ];
 
 // Keep historical names in players so past points remain visible.
-const retiredSessionPlayers = new Set(["Love Slorafoss", "Oscar Lind", "Kasper Karlsson"]);
+const retiredSessionPlayers = new Set(["Love Slorafoss", "Oscar Lind", "Kasper Karlsson", "Victor Bako"]);
 const sessionPlayers = players.filter((player) => !retiredSessionPlayers.has(player));
 
 const exercises = [
