@@ -1,9 +1,9 @@
-const CACHE_NAME = "sommarjakten-p2013-v8";
+const CACHE_NAME = "sommarjakten-p2013-v10";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./styles.css",
-  "./app.js?v=8",
+  "./app.js?v=10",
   "./manifest.json",
   "./assets/hk-ankaret-logo.png"
 ];
