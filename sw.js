@@ -1,44 +1,32 @@
-const CACHE_NAME = "sommarjakten-p2013-v9";
-const APP_SHELL = [
-  "./",
-  "./index.html",
-  "./styles.css",
-  "./app.js?v=9",
-  "./manifest.json",
-  "./assets/hk-ankaret-logo.png"
-];
-
-self.addEventListener("install", (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL))
-  );
-  self.skipWaiting();
-});
-
-self.addEventListener("activate", (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
-    )
-  );
-  self.clients.claim();
-});
-
-self.addEventListener("fetch", (event) => {
-  if (event.request.method !== "GET") return;
-
-  event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) return cached;
-      return fetch(event.request).then((response) => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then((cache) => {
-          if (response.ok && new URL(event.request.url).origin === self.location.origin) {
-            cache.put(event.request, copy);
-          }
-        });
+const PREFIX = "sommarjakten-p2013-v";
+const CACHE = PREFIX + "11";
+const SHELL = ["./","./index.html","./styles.css","./app.js?v=11","./manifest.json","./assets/hk-ankaret-logo.png"];
+self.addEventListener("install", e => e.waitUntil((async () => {
+  const cache=await caches.open(CACHE);
+  await cache.addAll(SHELL.map(url=>new Request(new URL(url,self.registration.scope),{cache:"reload"})));
+  await self.skipWaiting();
+})()));
+self.addEventListener("activate", e => e.waitUntil((async () => {
+  const keys=await caches.keys();
+  await Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)));
+  await self.clients.claim();
+})()));
+self.addEventListener("fetch", e => {
+  if(e.request.method!=="GET")return;
+  const u=new URL(e.request.url), root=new URL(self.registration.scope);
+  if(u.origin!==root.origin||!u.pathname.startsWith(root.pathname))return;
+  const home=new URL("./index.html",root).href;
+  e.respondWith((async()=>{
+    const cache=await caches.open(CACHE);
+    if(e.request.mode==="navigate"){
+      try{
+        const response=await fetch(e.request,{cache:"no-cache"});
+        if(response.ok&&(u.pathname===root.pathname||u.pathname===new URL(home).pathname)){
+          try{await cache.put(home,response.clone());}catch{}
+        }
         return response;
-      }).catch(() => caches.match("./index.html"));
-    })
-  );
+      }catch{return (await cache.match(home))||Response.error();}
+    }
+    return (await cache.match(e.request))||fetch(e.request);
+  })());
 });
