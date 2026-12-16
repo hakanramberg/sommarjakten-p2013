@@ -34,7 +34,46 @@ const players = [
 
 // Keep historical names in players so past points remain visible.
 const retiredSessionPlayers = new Set(["Love Slorafoss", "Oscar Lind", "Kasper Karlsson"]);
-const sessionPlayers = players.filter((player) => !retiredSessionPlayers.has(player));
+let sessionPlayers = players.filter((player) => !retiredSessionPlayers.has(player));
+
+let portalParticipants = new Map();
+let portalRosterState = "legacy";
+function parsePortalParticipants(data){
+  if(!data || !Number.isSafeInteger(data.revision) || data.revision<1 || !Array.isArray(data.players) || data.players.length>200)throw new Error("Ogiltig spelarlista");
+  const participants=new Map(), ids=new Set();
+  for(const entry of data.players){
+    if(!entry || typeof entry.id!=='string' || !entry.id || typeof entry.name!=='string' || !/^[\p{L}\p{M}\p{N} .’'\-]{1,60}$/u.test(entry.name) || participants.has(entry.name) || ids.has(entry.id)) throw new Error("Ogiltiga deltagare");
+    if(retiredSessionPlayers.has(entry.name)) continue;
+    participants.set(entry.name,entry.id);
+    ids.add(entry.id);
+  }
+  return participants;
+}
+async function loadPortalParticipants() {
+  const configured=document.querySelector('meta[name="p13-roster-url"]')?.content.trim();
+  if(!configured)return;
+  portalRosterState="loading";
+  sessionPlayers=[];
+  populatePlayerSelects();
+  try{
+    const endpoint=new URL(configured);
+    if(endpoint.protocol!=="https:"||endpoint.username||endpoint.password||endpoint.pathname!=="/p13/participants") throw new Error("Ogiltig adress");
+    const result=await fetchWithTimeout(endpoint,{credentials:"omit",cache:"no-store"});
+    if(!result.ok)throw new Error("Spelarlistan är inte tillgänglig");
+    portalParticipants=parsePortalParticipants(await result.json());
+    sessionPlayers=[...portalParticipants.keys()];
+    portalRosterState="ready";
+    el.saveStatus.textContent=sessionPlayers.length?"":"Inga aktiva spelare har valts för Sommarjakten i portalen.";
+  }catch{
+    portalRosterState="unavailable";
+    el.saveStatus.textContent="Spelarlistan är inte tillgänglig. Ladda om sidan innan du sparar ett pass.";
+  }finally{
+    populatePlayerSelects();
+    restoreLastPlayer();
+    renderAllViews();
+  }
+}
+function knownHistoryPlayer(name){return players.includes(name)||portalParticipants.has(name);}
 
 const exercises = [
   {
@@ -145,7 +184,8 @@ document.addEventListener("DOMContentLoaded", () => {
   wireEvents();
   restoreLastPlayer();
   updateSessionSummary();
-  loadLeaderboard();
+  const rosterReady=loadPortalParticipants();
+  rosterReady.then(()=>loadLeaderboard());
 
   if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(() => {});
@@ -223,19 +263,22 @@ function wireEvents() {
 
 function populatePlayerSelects() {
   [el.sessionPlayer, el.profilePlayer].forEach((select) => {
-    const choices = select === el.sessionPlayer ? sessionPlayers : players;
+    const prev=select.value;
+    select.querySelectorAll('option:not([value=""])').forEach(o=>o.remove());
+    const choices = select === el.sessionPlayer ? sessionPlayers : [...new Set([...players,...sessionPlayers])];
     choices.forEach((player) => {
       const option = document.createElement("option");
       option.value = player;
       option.textContent = player;
       select.append(option);
     });
+    if(choices.includes(prev))select.value=prev;
   });
 }
 
 function restoreLastPlayer() {
   const lastPlayer = localStorage.getItem(STORAGE_KEYS.lastPlayer);
-  if (players.includes(lastPlayer)) {
+  if (knownHistoryPlayer(lastPlayer)) {
     if (sessionPlayers.includes(lastPlayer)) el.sessionPlayer.value = lastPlayer;
     el.profilePlayer.value = lastPlayer;
   }
@@ -370,6 +413,10 @@ async function saveSession(event) {
   const notes = el.sessionNotes.value.trim();
   const result = calculateSession();
 
+  if (portalRosterState === "loading" || portalRosterState === "unavailable") {
+    el.saveStatus.textContent = "Spelarlistan är inte tillgänglig. Försök igen efter omladdning.";
+    return;
+  }
   if (!sessionPlayers.includes(playerName)) {
     el.saveStatus.textContent = "Välj en aktiv spelare innan du sparar.";
     el.sessionPlayer.focus();
@@ -383,6 +430,7 @@ async function saveSession(event) {
   const estimatedTotal = getPlayerScore(playerName) + result.score;
   const payload = {
     playerName,
+    ...(portalParticipants.has(playerName)?{playerId:portalParticipants.get(playerName)}:{}),
     score: result.score,
     exerciseCount: result.exerciseCount,
     exercises: result.exercises,
@@ -470,7 +518,7 @@ function normalizeLeaderboard(rows) {
       name: String(row.name || "").trim(),
       score: Number(row.score) || 0
     }))
-    .filter((row) => players.includes(row.name))
+    .filter((row) => knownHistoryPlayer(row.name))
     .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, "sv"));
 }
 
@@ -493,7 +541,7 @@ function getFallbackLeaderboard() {
 }
 
 function buildLeaderboardFromSessions(sessions) {
-  const totals = new Map(players.map((player) => [player, 0]));
+  const totals = new Map([...new Set([...players,...sessionPlayers])].map((player) => [player, 0]));
   sessions.forEach((session) => {
     if (totals.has(session.playerName)) {
       totals.set(session.playerName, totals.get(session.playerName) + (Number(session.score) || 0));
