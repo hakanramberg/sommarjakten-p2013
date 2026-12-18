@@ -1,7 +1,7 @@
 {
-  "name": "Sommarjakten P2013",
-  "short_name": "Sommarjakten",
-  "description": "HK Ankaret P2013 sommarträning med poäng, badges och topplista.",
+  "name": "Fys-jakten P2013",
+  "short_name": "Fys-jakten",
+  "description": "HK Ankaret P2013 fysträning med poäng, badges och topplista.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

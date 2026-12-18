@@ -228,7 +228,7 @@ function renderDailyMission() {
     "Satsa på hoppstyrka: två hoppövningar låter dig låsa upp Jump Master.",
     "Kör alla nio övningar för Full pott och ett rejält kliv på topplistan.",
     "Avsluta med armhävningar och situps för en starkare handbollskropp.",
-    "Ta en löprunda på minst 15 minuter och bygg sommarkondition.",
+    "Ta en löprunda på minst 15 minuter och träna konditionen.",
     "Kort och smart slår långt och aldrig: välj en övning och håll rutinen."
   ];
   const seed = new Date().toISOString().slice(0, 10).split("").reduce((sum, char) => sum + char.charCodeAt(0), 0);
@@ -374,7 +374,7 @@ async function saveSession(event) {
   try {
     await loadLeaderboard();
     if(p13SeasonSeen){
-      if(!p13Season||p13Season.state!=="open")throw new Error("Sommarjakten är avslutad eller kunde inte nås. Passet skickades inte.");
+      if(!p13Season||p13Season.state!=="open")throw new Error("Fys-jakten är avslutad eller kunde inte nås. Passet skickades inte.");
       if(p13PendingPass&&p13PendingPass.round!==p13Season.round){
         p13PendingPass=null;
         throw new Error("Omgången har ändrats. Kontrollera passet innan du sparar igen.");
